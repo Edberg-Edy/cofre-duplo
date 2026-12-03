@@ -7,3 +7,4 @@ Controle financeiro simples (Pessoal e Empresa). HTML, CSS e JS puros, PWA.
 
 ## Etapas
 - v0.01: protótipo base (saldo livre, projetos, conferir saldo)
+- v0.02: dados salvos no aparelho, comeco zerado, exportar backup e apagar tudo (use #demo na URL para ver dados de exemplo)

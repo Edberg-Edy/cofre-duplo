@@ -11,6 +11,12 @@ const S={
 const st={tab:'pessoal',v:'h',lastK:null,tx:[
  {kind:'sai',k:'pessoal',v:3590,t:'Mercado',d:D-1},{kind:'ent',k:'empresa',v:18500,t:'Vendas',d:D-1},{kind:'sai',k:'empresa',v:5500,t:'Fornecedores',d:D-1},
  {kind:'gua',k:'pessoal',v:10000,t:'Viagem',d:D-2},{kind:'ent',k:'empresa',v:14200,t:'Serviços',d:D-2},{kind:'sai',k:'pessoal',v:8900,t:'Lazer',d:D-2}]};
+const KEY='cofre-duplo:v1',DEMO=location.hash==='#demo';
+function persist(){if(DEMO)return;try{localStorage.setItem(KEY,JSON.stringify({p:{c:S.pessoal.conta,r:S.pessoal.pr},e:{c:S.empresa.conta,r:S.empresa.pr},tx:st.tx,tab:st.tab}))}catch(_){}}
+function load(){if(DEMO)return;let d=null;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(_){}
+ if(d){S.pessoal.conta=d.p.c;S.pessoal.pr=d.p.r;S.empresa.conta=d.e.c;S.empresa.pr=d.e.r;st.tx=d.tx;st.tab=d.tab||'pessoal'}
+ else{S.pessoal.conta=0;S.pessoal.pr=[];S.empresa.conta=0;S.empresa.pr=[];st.tx=[]}}
+load();
 const dl=d=>d===D?'hoje':d===D-1?'ontem':d+'/'+(now.getMonth()+1);
 const K={sai:['−','x'],ent:['+','e'],gua:['+','g'],tr:['⇄','x']};
 const ks=()=>st.tab==='tudo'?['pessoal','empresa']:[st.tab];
@@ -23,7 +29,7 @@ function home(){const t=tot(),L=st.tx.filter(x=>st.tab==='tudo'||x.k===st.tab).s
  const pj=ks().flatMap(k=>S[k].pr.map((p,i)=>{const f=p.meta-p.s,pc=Math.min(100,Math.round(p.s/p.meta*100));
   return `<div class="pot"><div class="row"><span>${p.n}${st.tab==='tudo'?`<span class="tag">${N[k]}</span>`:''}</span><span>${R(p.s)}</span></div><small class="note">${pc}% de ${R(p.meta)}</small><div class="bar" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pc}%"></i></div><p class="sug">${f<=0?'Meta batida. 🎉':`Guarde ${R(Math.ceil(f/ml(p)))} por mês até ${mes(p.prazo)}.`}</p></div>`})).join('');
  return `<div class="hero"><p>Saldo livre</p><div class="big">${R(t.l)}</div>
- <p class="note">Na conta ${R(t.c)} · Reservado em projetos ${R(t.r)}</p><button class="link" data-a="open" data-v="conf">Conferir saldo</button></div>
+ <p class="note">Na conta ${R(t.c)} · Reservado em projetos ${R(t.r)}</p><button class="link" data-a="open" data-v="conf">Conferir saldo</button>${st.tx.length?'':'<p class="note" style="margin-top:8px">Comece informando o saldo atual em “Conferir saldo”.</p>'}</div>
  <div class="actions"><button class="a-ent" data-a="open" data-v="ent">+ Entrada</button><button class="a-sai" data-a="open" data-v="sai">+ Saída</button><button class="a-gua" data-a="open" data-v="gua">Guardar</button></div>
  <div class="sec"><button class="link" data-a="open" data-v="tr">Transferir entre Pessoal e Empresa</button></div>
  <section class="card"><h2>Projetos<button data-a="open" data-v="proj">+ Novo</button></h2>${pj||'<p class="note" style="padding-top:8px">Nenhum projeto ainda. Crie um para uma compra, viagem ou investimento.</p>'}</section>
@@ -33,9 +39,10 @@ function hist(){const L=st.tx.filter(x=>st.tab==='tudo'||x.k===st.tab);let e=0,s
  const r=(a,b,c)=>`<div class="li"><div class="t">${a}</div><div class="v ${c}">${R(b)}</div></div>`;
  return `<div class="hero"><p>${now.toLocaleDateString('pt-BR',{month:'long'})}</p></div>
  <section class="card"><h2>Resumo do mês</h2>${r('Entrou',e,'e')}${r('Saiu',s,'x')}${r('Guardado em projetos',g,'g')}<p class="note" style="margin-top:8px">No fim do mês, use “Conferir saldo” na tela Hoje para alinhar com o banco.</p></section>
- ${days.map(d=>`<section class="card"><h2>${dl(d)}</h2>${L.filter(x=>x.d===d).map(row).join('')}</section>`).join('')}`}
-function V(){document.documentElement.style.setProperty('--acc',st.tab==='empresa'?'var(--emp)':'var(--pes)');
- document.getElementById('app').innerHTML=tabs()+(st.v==='hi'?hist():home())+nav()}
+ ${days.map(d=>`<section class="card"><h2>${dl(d)}</h2>${L.filter(x=>x.d===d).map(row).join('')}</section>`).join('')}
+ <section class="card"><h2>Seus dados</h2><p class="note" style="margin:6px 0 10px">Ficam salvos só neste aparelho. Faça backup de vez em quando.</p><div class="seg"><button data-a="export">Exportar backup</button><button data-a="reset">${st.cr?'Toque de novo para apagar':'Apagar tudo'}</button></div></section>`}
+function V(){if(st.v!=='hi')st.cr=false;document.documentElement.style.setProperty('--acc',st.tab==='empresa'?'var(--emp)':'var(--pes)');
+ document.getElementById('app').innerHTML=tabs()+(st.v==='hi'?hist():home())+nav();persist()}
 const sh={mode:'sai',k:'pessoal',cents:'',cat:null,pot:null,dir:'empresa'};
 function sheet(){const m=sh.mode,k=sh.k,s=S[k],v=parseInt(sh.cents||'0',10);
  const T={ent:'Nova entrada',sai:'Nova saída',gua:'Guardar em um projeto',tr:'Transferir',conf:'Conferir saldo',proj:'Novo projeto'}[m];
@@ -83,6 +90,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='key'){sh.cents=v==='⌫'?sh.cents.slice(0,-1):((sh.cents+v).length<=9?String(parseInt((sh.cents+v)||'0',10)):sh.cents);if(sh.cents==='0'&&sh.mode!=='conf')sh.cents='';paint()}
  if(a==='save')save();
  if(a==='saveproj')saveProj();
+ if(a==='export'){const b=new Blob([localStorage.getItem(KEY)||'{}'],{type:'application/json'}),u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download='cofre-duplo-backup-'+now.toISOString().slice(0,10)+'.json';l.click();URL.revokeObjectURL(u)}
+ if(a==='reset'){if(st.cr){try{localStorage.removeItem(KEY)}catch(_){}location.reload()}else{st.cr=true;V()}}
  if(a==='undo'&&undo){undo();undo=null;document.getElementById('toast').classList.remove('on')}});
 V();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
