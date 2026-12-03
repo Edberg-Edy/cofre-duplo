@@ -9,9 +9,11 @@ else try{
  const ref=(n,id)=>F.doc(db,'users',auth.currentUser.uid,n,id);
  window.Cloud={get ready(){return !!auth.currentUser},
   signIn:(e,p)=>A.signInWithEmailAndPassword(auth,e,p),signUp:(e,p)=>A.createUserWithEmailAndPassword(auth,e,p),
+  google:()=>A.signInWithPopup(auth,new A.GoogleAuthProvider()).catch(e=>{if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment'].includes(e.code))return A.signInWithRedirect(auth,new A.GoogleAuthProvider());throw e}),
   reset:e=>A.sendPasswordResetEmail(auth,e),signOut:()=>A.signOut(auth),
   put:(n,r)=>{const {id,...d}=r;Object.keys(d).forEach(k=>d[k]===undefined&&delete d[k]);return F.setDoc(ref(n,id),d).catch(console.error)},
   del:(n,id)=>F.deleteDoc(ref(n,id)).catch(console.error)};
+ A.getRedirectResult(auth).catch(console.error);
  let un=[];
  A.onAuthStateChanged(auth,u=>{un.forEach(f=>f());un=[];
   if(u)for(const n of ['tx','projetos'])un.push(F.onSnapshot(F.collection(db,'users',u.uid,n),{includeMetadataChanges:true},s=>window.onRemote&&window.onRemote(n,s.docs.map(d=>({id:d.id,...d.data()})),s.metadata.hasPendingWrites)));

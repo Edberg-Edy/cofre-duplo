@@ -13,4 +13,4 @@ test('lançar saída salva e sobrevive ao recarregar',()=>{const b=boot();b.clic
  assert.ok(boot(b.store).app().includes('5,00'))});
 test('conferir saldo e receber dados da nuvem',()=>{const b=boot();b.click('open','conf');keys(b,'10000');b.click('save');assert.ok(b.app().includes('100,00'));
  b.win.onRemote('tx',[{id:'a',kind:'ent',k:'pessoal',v:25000,t:'Salário',d:20261201,ts:1}],false);assert.ok(b.app().includes('250,00'))});
-test('com nuvem ativa e sem login, mostra a tela de entrada',()=>{const b=boot();b.win.cloudState({enabled:true,user:null});assert.ok(b.app().includes('Entrar'));assert.ok(!b.app().includes('Saldo livre'))});
+test('com nuvem ativa e sem login, mostra a tela de entrada',()=>{const b=boot();b.win.cloudState({enabled:true,user:null});assert.ok(b.app().includes('Entrar com Google'));assert.ok(!b.app().includes('Saldo livre'))});
