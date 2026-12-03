@@ -4,7 +4,7 @@ const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+
 const mk=n=>{const d=new Date(now.getFullYear(),now.getMonth()+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const mes=p=>{const[y,m]=p.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('pt-BR',{month:'short',year:'numeric'})};
 const ml=p=>{const[y,m]=p.prazo.split('-').map(Number);return Math.max(1,(y-now.getFullYear())*12+(m-1-now.getMonth()))};
-const S={pessoal:{conta:0,pr:[],sai:['Mercado','Casa','Transporte','Lazer','Saúde','Outros'],ent:['Salário','Freela','Outros']},
+const S={pessoal:{conta:0,pr:[],sai:['Mercado','Lanche','Transporte','Lazer','Saúde','Casa','Outros'],ent:['Salário','Freela','Outros']},
  empresa:{conta:0,pr:[],sai:['Fornecedores','Impostos','Marketing','Aluguel','Equipe','Outros'],ent:['Vendas','Serviços','Clientes','Outros']}};
 const st={tab:'pessoal',v:'h',lastK:null,tx:[],pj:[],user:null,cloud:null,pend:false,err:'',em:'',cr:false,ct:[],cm:0};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -44,15 +44,22 @@ function bills(ym,kk){return st.ct.filter(c=>kk.includes(c.k)).map(c=>{const d=m
   if(c.rec==='mensal')ok=d>=0;else if(c.rec==='unica')ok=d===0;else{ok=d>=0&&d<c.par;pc=(d+1)+'/'+c.par}
   if(!ok)return null;const p=st.tx.find(x=>x.cid===c.id&&x.mes===ym);return{c,ym,pc,pago:p,v:p?p.v:c.v}}).filter(Boolean).sort((a,b)=>a.c.dia-b.c.dia||a.c.n.localeCompare(b.c.n))}
 const tot=()=>{let c=0,r=0;ks().forEach(k=>{c+=S[k].conta;r+=S[k].pr.reduce((a,p)=>a+p.s,0)});const a=bills(mk(0),ks()).filter(b=>!b.pago).reduce((x,b)=>x+b.v,0);return{c,r,a,l:c-r-a}};
-function cardContas(){const B=bills(mk(0),ks());const hd=t=>`<section class="card"><h2>Contas do mês<button data-a="view" data-v="c">${t}</button></h2>`;
- if(!B.length)return hd('Abrir')+'<p class="note" style="padding-top:8px">Cadastre as contas que vencem para ver o que falta pagar.</p></section>';
- const pe=B.filter(b=>!b.pago),f=pe.reduce((x,b)=>x+b.v,0);
- return hd('Ver todas')+`<div class="tot" style="color:var(--acc);font-size:26px">${R(f)}</div><p class="note">${pe.length?`Faltam ${pe.length} de ${B.length} contas`:'Tudo pago neste mês 🎉'}</p>${pe.slice(0,3).map(b=>`<div class="li"><div class="t">${b.c.n}<small>dia ${b.c.dia}</small></div><div class="v x">${R(b.v)}</div></div>`).join('')}</section>`}
+function cardContas(){const B=bills(mk(0),ks()),Bn=bills(mk(1),ks()),hj=new Date().getDate();
+ const hd=`<section class="card"><h2>Contas do mês<span><button data-a="copen" data-v="">+ Nova</button><button data-a="view" data-v="c" style="margin-left:14px">Ver todas</button></span></h2>`;
+ if(!B.length&&!Bn.length)return hd+'<p class="note" style="padding-top:8px">Nenhuma conta ainda. Toque em “+ Nova” para cadastrar aluguel, internet, parcelas e outras.</p></section>';
+ const pe=B.filter(b=>!b.pago),f=pe.reduce((x,b)=>x+b.v,0),at=pe.filter(b=>b.c.dia<hj);
+ const fut=[...pe.filter(b=>b.c.dia>=hj).map(b=>({b,n:0})),...Bn.filter(b=>!b.pago).map(b=>({b,n:1}))];
+ const dias=[];fut.forEach(x=>{const key=x.n*100+x.b.c.dia;if(!dias.includes(key))dias.push(key)});dias.sort((a,b)=>a-b);
+ const grp=dias.slice(0,3).map(key=>{const L=fut.filter(x=>x.n*100+x.b.c.dia===key),n=L[0].n,dia=L[0].b.c.dia;
+  const nome=dia===hj&&n===0?'hoje':'dia '+dia+(n?' de '+mes(mk(1)).split(' ')[0]:'');
+  return `<div class="dg"><b>${nome}</b><span>${R(L.reduce((x,y)=>x+y.b.v,0))}</span></div>`+L.map(x=>`<div class="li"><div class="t">${x.b.c.n}${x.b.pc?` <span class="tag">${x.b.pc}</span>`:''}${st.tab==='tudo'?`<span class="tag">${N[x.b.c.k]}</span>`:''}</div><div class="v x">${R(x.b.v)}</div></div>`).join('')}).join('');
+ return hd+`<div class="tot" style="color:var(--acc);font-size:26px">${R(f)}</div><p class="note">${pe.length?`Faltam ${pe.length} de ${B.length} contas`:B.length?'Tudo pago neste mês 🎉':'Nenhuma conta neste mês'}</p>${at.length?`<button class="link" data-a="view" data-v="c" style="color:var(--gua)">${at.length} ${at.length>1?'contas venceram':'conta venceu'} sem pagamento (${R(at.reduce((x,b)=>x+b.v,0))})</button>`:''}${grp}</section>`}
 function contas(){const ym=mk(st.cm),B=bills(ym,ks()),cur=st.cm===0,hj=new Date().getDate();
  const tt=B.reduce((x,b)=>x+b.v,0),pg=B.filter(b=>b.pago).reduce((x,b)=>x+b.v,0),pc=tt?Math.round(pg/tt*100):0;
  const lin=b=>{const at=cur&&!b.pago&&b.c.dia<hj;return `<div class="li"><button class="ck" data-a="pay" data-v="${b.c.id}" aria-pressed="${!!b.pago}" aria-label="${b.pago?'Desmarcar pagamento':'Marcar como pago'}">${b.pago?'✓':''}</button><button class="t cb" data-a="copen" data-v="${b.c.id}"><span>${b.c.n}${b.pc?` <span class="tag">${b.pc}</span>`:''}${st.tab==='tudo'?`<span class="tag">${N[b.c.k]}</span>`:''}</span><small>dia ${b.c.dia}${at?' · venceu':''}${b.pago?' · pago':''}</small></button><div class="v ${b.pago?'e':at?'g':''}">${R(b.v)}</div></div>`};
  return `${tabs()}<div class="hero"><div class="mnav"><button data-a="cm" data-v="-1" aria-label="Mês anterior">‹</button><p>${new Date(now.getFullYear(),now.getMonth()+st.cm,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</p><button data-a="cm" data-v="1" aria-label="Próximo mês">›</button></div>
  <p style="margin-top:12px">Falta pagar</p><div class="big">${R(tt-pg)}</div><p class="note">Total ${R(tt)} · Pago ${R(pg)}</p><div class="bar"><i style="width:${pc}%"></i></div></div>
+ <button class="btn-nova" data-a="copen" data-v="">+ Nova conta</button>
  <section class="card"><h2>Contas<button data-a="copen" data-v="">+ Nova</button></h2>${B.length?B.map(lin).join(''):'<p class="note" style="padding-top:8px">Nenhuma conta neste mês. Toque em “+ Nova”.</p>'}</section>
  <p class="note" style="text-align:center">Toque na bolinha para marcar como pago. Toque no nome para pagar com outro valor, editar ou excluir.</p><button class="link" data-a="import" style="display:block;margin:10px auto">Importar contas de um arquivo</button>`}
 function capCf(){if(sh.mode!=='cnew')return;const g=i=>{const e=document.getElementById(i);return e?e.value:''};sh.cf={n:g('cn'),v:g('cv'),dia:g('cd'),pa:g('cpa'),pt:g('cpt')}}
@@ -74,7 +81,7 @@ function home(){const t=tot(),L=st.tx.filter(x=>st.tab==='tudo'||x.k===st.tab).s
  const pj=ks().flatMap(k=>S[k].pr.map(p=>{const f=p.meta-p.s,pc=Math.min(100,Math.max(0,Math.round(p.s/p.meta*100)));
   return `<div class="pot"><div class="row"><span>${p.n}${st.tab==='tudo'?`<span class="tag">${N[k]}</span>`:''}</span><span>${R(p.s)}</span></div><small class="note">${pc}% de ${R(p.meta)}</small><div class="bar" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pc}%"></i></div><p class="sug">${f<=0?'Meta batida. 🎉':`Guarde ${R(Math.ceil(f/ml(p)))} por mês até ${mes(p.prazo)}.`}</p></div>`})).join('');
  return `<div class="hero"><p>Saldo na conta</p><div class="big">${R(t.c)}</div>
- <p class="note">Reservado em projetos ${R(t.r)} · Contas a pagar ${R(t.a)}</p><p class="note" style="margin-top:4px;${t.l<0?'color:var(--gua);font-weight:600':''}">${t.l>=0?`Depois das contas e dos projetos sobram ${R(t.l)}`:`Para cobrir as contas e os projetos faltam ${R(-t.l)}`}</p><p class="note" style="margin-top:4px">${stat()}</p><button class="link" data-a="open" data-v="conf">Conferir saldo</button>${st.tx.length?'':'<p class="note" style="margin-top:8px">Comece informando o saldo atual em “Conferir saldo”.</p>'}</div>
+ <p class="note">Reservado em projetos ${R(t.r)} · Contas a pagar ${R(t.a)}</p><p class="note" style="margin-top:4px;${t.l<0?'color:var(--gua);font-weight:600':''}">${t.l>=0?`Depois das contas e dos projetos sobram ${R(t.l)}`:`Para cobrir as contas e os projetos faltam ${R(-t.l)}`}</p><p class="note" style="margin-top:4px">${stat()}</p><button class="link" data-a="open" data-v="conf">Conferir saldo</button>${st.tx.some(x=>x.kind==='aj')?'':'<p class="note" style="margin-top:8px">Comece informando o saldo atual em “Conferir saldo”.</p>'}</div>
  <div class="actions"><button class="a-ent" data-a="open" data-v="ent">+ Entrada</button><button class="a-sai" data-a="open" data-v="sai">+ Saída</button><button class="a-gua" data-a="open" data-v="gua">Guardar</button></div>
  <div class="sec"><button class="link" data-a="open" data-v="tr">Transferir entre Pessoal e Empresa</button></div>
  ${cardContas()}
@@ -84,8 +91,12 @@ function hist(){const L=st.tx.filter(x=>st.tab==='tudo'||x.k===st.tab);const ym=
  L.filter(x=>Math.floor(x.d/100)===ym).forEach(x=>{if(x.kind==='ent')e+=x.v;if(x.kind==='sai')s+=x.v;if(x.kind==='gua')g+=x.v});
  const days=[...new Set(L.map(x=>x.d))].sort((a,b)=>b-a);
  const r=(a,b,c)=>`<div class="li"><div class="t">${a}</div><div class="v ${c}">${R(b)}</div></div>`;
+ const M=L.filter(x=>Math.floor(x.d/100)===ym&&x.kind==='sai'),cp=M.filter(x=>x.cid).reduce((x,y)=>x+y.v,0),cg={};M.filter(x=>!x.cid).forEach(x=>{const n=x.t==='Saída'?'Sem categoria':x.t;cg[n]=(cg[n]||0)+x.v});
+ const ce=Object.entries(cg).sort((a,b)=>b[1]-a[1]),mx=ce.length?ce[0][1]:1;
+ const onde=`<section class="card"><h2>Para onde foi o dinheiro</h2>${r('Contas pagas',cp,'x')}${ce.length?ce.map(([n,v])=>`<div class="pot"><div class="row"><span>${n}</span><span>${R(v)}</span></div><div class="bar"><i style="width:${v/mx*100}%;background:var(--mute)"></i></div></div>`).join(''):'<p class="note" style="padding-top:8px">Os gastos do dia a dia aparecem aqui, por categoria.</p>'}</section>`;
  return `<div class="hero"><p>${now.toLocaleDateString('pt-BR',{month:'long'})}</p></div>
  <section class="card"><h2>Resumo do mês</h2>${r('Entrou',e,'e')}${r('Saiu',s,'x')}${r('Guardado em projetos',g,'g')}<p class="note" style="margin-top:8px">No fim do mês, use “Conferir saldo” na tela Hoje para alinhar com o banco.</p></section>
+ ${onde}
  ${days.map(d=>`<section class="card"><h2>${dl(d)}</h2>${L.filter(x=>x.d===d).map(row).join('')}</section>`).join('')}
  <section class="card"><h2>Seus dados</h2><p class="note" style="margin:6px 0 10px">${st.user?'Salvos na sua conta e neste aparelho.':'Salvos só neste aparelho.'} Faça backup de vez em quando.</p><div class="seg"><button data-a="export">Exportar backup</button><button data-a="reset">${st.cr?'Toque de novo para apagar':'Apagar tudo'}</button></div>${st.user?'<button class="link" data-a="logout">Sair da conta</button>':''}</section>`}
 const loginHtml=()=>`<div class="hero"><p>Cofre Duplo</p><div class="big" style="font-size:44px">Entrar</div><p class="note">Sua conta guarda tudo com segurança e sincroniza entre aparelhos.</p></div>
@@ -108,7 +119,7 @@ function sheet(){const m=sh.mode,k=sh.k,s=S[k],v=parseInt(sh.cents||'0',10);
  const seg=m==='tr'?`<div class="seg"><button data-a="dir" data-v="empresa" aria-pressed="${sh.dir==='empresa'}">Empresa → Pessoal</button><button data-a="dir" data-v="pessoal" aria-pressed="${sh.dir==='pessoal'}">Pessoal → Empresa</button></div><p class="hint">Não conta como entrada nem saída.</p>`
   :`<div class="seg">${['pessoal','empresa'].map(x=>`<button data-a="space" data-v="${x}" aria-pressed="${k===x}">${N[x]}</button>`).join('')}</div>`;
  let mid='',ok=v>0;
- if(m==='sai'||m==='ent')mid=`<p class="hint">Categoria (opcional)</p><div class="chips">${s[m].map(c=>`<button class="chip" data-a="cat" data-v="${c}" aria-pressed="${sh.cat===c}">${c}</button>`).join('')}</div>`;
+ if(m==='sai'||m==='ent')mid=`<p class="hint">Categoria (ajuda a ver para onde vai o dinheiro)</p><div class="chips">${s[m].map(c=>`<button class="chip" data-a="cat" data-v="${c}" aria-pressed="${sh.cat===c}">${c}</button>`).join('')}</div>`;
  if(m==='gua'){mid=s.pr.length?`<p class="hint">Qual projeto?</p><div class="pl">${s.pr.map((p,i)=>`<button class="chip" data-a="pot" data-v="${i}" aria-pressed="${sh.pot===i}"><b>${p.n}</b><span>${R(p.s)}</span></button>`).join('')}</div>`:'<p class="hint">Este espaço ainda não tem projetos. Crie um na tela Hoje.</p>';ok=v>0&&sh.pot!==null}
  if(m==='conf'){mid=`<p class="hint">No app está ${R(s.conta)}. Digite o valor que aparece no banco.</p>`;ok=sh.cents!==''}
  const KP=`<div class="keys">${[1,2,3,4,5,6,7,8,9,'00',0,'⌫'].map(x=>`<button data-a="key" data-v="${x}">${x}</button>`).join('')}</div>`;
@@ -120,7 +131,8 @@ function sheet(){const m=sh.mode,k=sh.k,s=S[k],v=parseInt(sh.cents||'0',10);
   <p class="hint">Nome</p><input class="f" id="cn" value="${f.n||''}" placeholder="Ex.: Aluguel, internet, cartão">
   <p class="hint">Valor (R$)</p><input class="f" id="cv" inputmode="decimal" value="${f.v||''}" placeholder="0,00">
   <p class="hint">Dia do vencimento</p><input class="f" id="cd" inputmode="numeric" value="${f.dia||''}" placeholder="1 a 31">
-  <p class="hint">Repetição</p><div class="seg">${[['mensal','Todo mês'],['unica','Só este mês'],['parcelada','Parcelada']].map(([r,l])=>`<button data-a="crec" data-v="${r}" aria-pressed="${sh.rec===r}">${l}</button>`).join('')}</div>
+  <p class="hint">Tipo de conta</p><div class="seg">${[['mensal','Fixa'],['unica','Temporária'],['parcelada','Parcelada']].map(([r,l])=>`<button data-a="crec" data-v="${r}" aria-pressed="${sh.rec===r}">${l}</button>`).join('')}</div>
+  <p class="hint">${{mensal:'Fixa: aparece todo mês, como aluguel, luz, água e internet.',unica:'Temporária: vale só neste mês, como um gasto único.',parcelada:'Parcelada: termina sozinha na última parcela.'}[sh.rec]}</p>
   ${sh.rec==='parcelada'?`<p class="hint">Parcela atual e total de parcelas</p><div class="seg"><input class="f" id="cpa" inputmode="numeric" placeholder="Atual (ex.: 3)" value="${f.pa||''}"><input class="f" id="cpt" inputmode="numeric" placeholder="Total (ex.: 12)" value="${f.pt||''}"></div>`:''}
   <button class="save" data-a="csave">Salvar conta</button></div>`}
  if(m==='proj')return `<div style="--acc:${acc}"><div class="sh-top"><b>${T}</b><button class="x-btn" data-a="close" aria-label="Fechar">✕</button></div>${seg}

@@ -21,3 +21,8 @@ test('contas do mês descontam do saldo livre; pagar não muda o livre',()=>{con
 test('parcelada mostra a parcela e some depois da última',()=>{const b=boot();run(b,"addCt({n:'Celular',v:24100,dia:6,k:'pessoal',rec:'parcelada',par:12,ini:mk(-11)})");
  assert.equal(run(b,"bills(mk(0),['pessoal'])[0].pc"),'12/12');assert.equal(run(b,"bills(mk(1),['pessoal']).length"),0)});
 test('aba Contas abre e importar lê o arquivo',()=>{const b=boot();run(b,"importar(JSON.stringify([{n:'Pensão',v:600,dia:20,k:'pessoal',rec:'mensal'}]))");b.click('view','c');assert.ok(b.app().includes('Pensão'));assert.ok(b.app().includes('Falta pagar'))});
+test('Hoje mostra os próximos 3 dias com todas as contas de cada dia',()=>{const b=boot();
+ [['A5',5],['B6',6],['C6',6],['D15',15],['E20',20]].forEach(([n,d])=>run(b,`addCt({n:'${n}',v:10000,dia:${d},k:'pessoal',rec:'mensal',ini:mk(1)})`));
+ const h=run(b,'cardContas()');for(const n of ['A5','B6','C6','D15'])assert.ok(h.includes(n),n);assert.ok(!h.includes('E20'))});
+test('gastos do dia a dia aparecem por categoria no Histórico',()=>{const b=boot();b.click('open','sai');keys(b,'800');b.click('cat','Lanche');b.click('save');b.click('view','hi');
+ assert.ok(b.app().includes('Para onde foi o dinheiro'));assert.ok(b.app().includes('Lanche'))});

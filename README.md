@@ -13,3 +13,4 @@ Controle financeiro simples (Pessoal e Empresa). HTML, CSS e JS puros, PWA.
 - v0.05: logo nova (monograma CD)
 - v0.06: aba Contas (contas do mes, pagas e a pagar, parcelas) e saldo livre descontando o que falta pagar
 - v0.07: tela Hoje mostra o saldo na conta (igual ao banco); contas a pagar e sobra ficam como informacao
+- v0.08: Hoje mostra os proximos 3 dias de contas; + Nova conta visivel; tipos Fixa/Temporaria/Parcelada; Historico mostra para onde foi o dinheiro
