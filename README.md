@@ -10,3 +10,4 @@ Controle financeiro simples (Pessoal e Empresa). HTML, CSS e JS puros, PWA.
 - v0.02: dados salvos no aparelho, comeco zerado, exportar backup e apagar tudo (use #demo na URL para ver dados de exemplo)
 - v0.03: login (e-mail e senha), sincronizacao com Firebase, uso offline (lancamentos sobem quando voltar a internet)
 - v0.04: login com Google e icones PNG para instalar no celular
+- v0.05: logo nova (monograma CD)
