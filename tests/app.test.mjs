@@ -14,3 +14,10 @@ test('lançar saída salva e sobrevive ao recarregar',()=>{const b=boot();b.clic
 test('conferir saldo e receber dados da nuvem',()=>{const b=boot();b.click('open','conf');keys(b,'10000');b.click('save');assert.ok(b.app().includes('100,00'));
  b.win.onRemote('tx',[{id:'a',kind:'ent',k:'pessoal',v:25000,t:'Salário',d:20261201,ts:1}],false);assert.ok(b.app().includes('250,00'))});
 test('com nuvem ativa e sem login, mostra a tela de entrada',()=>{const b=boot();b.win.cloudState({enabled:true,user:null});assert.ok(b.app().includes('Entrar com Google'));assert.ok(!b.app().includes('Saldo livre'))});
+const run=(b,c)=>vm.runInContext(c,b.win);
+test('contas do mês descontam do saldo livre; pagar não muda o livre',()=>{const b=boot();b.click('open','conf');keys(b,'100000');b.click('save');
+ run(b,"addCt({n:'Casa',v:77000,dia:5,k:'pessoal',rec:'mensal',ini:mk(0)})");assert.ok(b.app().includes('230,00'));assert.ok(b.app().includes('Contas do mês'));
+ const id=run(b,"st.ct[0].id");run(b,`payBill('${id}',mk(0),77000)`);assert.ok(b.app().includes('230,00'));assert.equal(run(b,"S.pessoal.conta"),23000)});
+test('parcelada mostra a parcela e some depois da última',()=>{const b=boot();run(b,"addCt({n:'Celular',v:24100,dia:6,k:'pessoal',rec:'parcelada',par:12,ini:mk(-11)})");
+ assert.equal(run(b,"bills(mk(0),['pessoal'])[0].pc"),'12/12');assert.equal(run(b,"bills(mk(1),['pessoal']).length"),0)});
+test('aba Contas abre e importar lê o arquivo',()=>{const b=boot();run(b,"importar(JSON.stringify([{n:'Pensão',v:600,dia:20,k:'pessoal',rec:'mensal'}]))");b.click('view','c');assert.ok(b.app().includes('Pensão'));assert.ok(b.app().includes('Falta pagar'))});

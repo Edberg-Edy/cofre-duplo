@@ -4,12 +4,14 @@ service cloud.firestore {
     function dono(uid) { return request.auth != null && request.auth.uid == uid; }
     function espaco(s) { return s in ['pessoal', 'empresa']; }
     function txValida(d) {
-      return d.keys().hasOnly(['kind', 'k', 'v', 't', 'd', 'ts', 'pid'])
+      return d.keys().hasOnly(['kind', 'k', 'v', 't', 'd', 'ts', 'pid', 'cid', 'mes'])
         && d.keys().hasAll(['kind', 'k', 'v', 't', 'd', 'ts'])
         && d.kind in ['ent', 'sai', 'gua', 'tr', 'aj'] && espaco(d.k)
         && d.v is int && d.t is string && d.t.size() <= 80
         && d.d is int && d.ts is int
-        && (!('pid' in d) || (d.pid is string && d.pid.size() <= 40));
+        && (!('pid' in d) || (d.pid is string && d.pid.size() <= 40))
+        && (!('cid' in d) || (d.cid is string && d.cid.size() <= 40))
+        && (!('mes' in d) || (d.mes is string && d.mes.size() == 7));
     }
     function pjValido(d) {
       return d.keys().hasOnly(['n', 'meta', 'prazo', 'k', 'ts'])
@@ -18,6 +20,19 @@ service cloud.firestore {
         && d.meta is int && d.meta > 0
         && d.prazo is string && d.prazo.size() == 7
         && espaco(d.k) && d.ts is int;
+    }
+    function ctValida(d) {
+      return d.keys().hasOnly(['n', 'v', 'dia', 'k', 'rec', 'ini', 'par', 'ts'])
+        && d.keys().hasAll(['n', 'v', 'dia', 'k', 'rec', 'ini', 'ts'])
+        && d.n is string && d.n.size() > 0 && d.n.size() <= 80
+        && d.v is int && d.v > 0 && d.dia is int && d.dia >= 1 && d.dia <= 31
+        && espaco(d.k) && d.rec in ['mensal', 'unica', 'parcelada']
+        && d.ini is string && d.ini.size() == 7 && d.ts is int
+        && (!('par' in d) || (d.par is int && d.par >= 2 && d.par <= 120));
+    }
+    match /users/{uid}/contas/{id} {
+      allow read, delete: if dono(uid);
+      allow create, update: if dono(uid) && ctValida(request.resource.data);
     }
     match /users/{uid}/tx/{id} {
       allow read, delete: if dono(uid);

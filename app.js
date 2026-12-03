@@ -6,12 +6,12 @@ const mes=p=>{const[y,m]=p.split('-').map(Number);return new Date(y,m-1,1).toLoc
 const ml=p=>{const[y,m]=p.prazo.split('-').map(Number);return Math.max(1,(y-now.getFullYear())*12+(m-1-now.getMonth()))};
 const S={pessoal:{conta:0,pr:[],sai:['Mercado','Casa','Transporte','Lazer','Saúde','Outros'],ent:['Salário','Freela','Outros']},
  empresa:{conta:0,pr:[],sai:['Fornecedores','Impostos','Marketing','Aluguel','Equipe','Outros'],ent:['Vendas','Serviços','Clientes','Outros']}};
-const st={tab:'pessoal',v:'h',lastK:null,tx:[],pj:[],user:null,cloud:null,pend:false,err:'',em:'',cr:false};
+const st={tab:'pessoal',v:'h',lastK:null,tx:[],pj:[],user:null,cloud:null,pend:false,err:'',em:'',cr:false,ct:[],cm:0};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const LS=k=>{try{return localStorage.getItem(k)}catch(_){return null}};
 const key=()=>'cofre-duplo:v2:'+(st.user||'local');
-function persist(){try{localStorage.setItem(key(),JSON.stringify({tx:st.tx,pj:st.pj}))}catch(_){}}
-function loadLocal(){let d=null;try{d=JSON.parse(LS(key())||'null')}catch(_){}st.tx=(d&&d.tx)||[];st.pj=(d&&d.pj)||[]}
+function persist(){try{localStorage.setItem(key(),JSON.stringify({tx:st.tx,pj:st.pj,ct:st.ct}))}catch(_){}}
+function loadLocal(){let d=null;try{d=JSON.parse(LS(key())||'null')}catch(_){}st.tx=(d&&d.tx)||[];st.pj=(d&&d.pj)||[];st.ct=(d&&d.ct)||[]}
 function recompute(){const by={};for(const k of ['pessoal','empresa']){S[k].conta=0;S[k].pr=st.pj.filter(p=>p.k===k).map(p=>({...p,s:0}));S[k].pr.forEach(p=>by[p.id]=p)}
  for(const x of st.tx){const a=S[x.k];if(!a)continue;
   if(x.kind==='ent')a.conta+=x.v;else if(x.kind==='sai')a.conta-=x.v;else if(x.kind==='aj')a.conta+=x.v;
@@ -22,6 +22,10 @@ const cloud=f=>{if(st.cloud==='off')return;if(window.Cloud&&window.Cloud.ready)f
 const after=()=>{recompute();persist();V()};
 function addTx(r){r.id=uid();r.ts=Date.now();r.d=dayKey(r.ts);st.tx.unshift(r);after();cloud(c=>c.put('tx',r));return r.id}
 function delTx(id){st.tx=st.tx.filter(x=>x.id!==id);after();cloud(c=>c.del('tx',id))}
+function addCt(c){c.id=uid();c.ts=Date.now();st.ct.push(c);after();cloud(x=>x.put('contas',c));return c.id}
+function updCt(c){const i=st.ct.findIndex(x=>x.id===c.id);if(i<0)return;st.ct[i]=c;after();cloud(x=>x.put('contas',c))}
+function delCt(id){st.ct=st.ct.filter(x=>x.id!==id);after();cloud(x=>x.del('contas',id))}
+function payBill(cid,ym,v){const c=st.ct.find(x=>x.id===cid);if(!c)return;const id=addTx({kind:'sai',k:c.k,v,t:c.n,cid,mes:ym});toast(c.n+' pago: '+R(v),()=>delTx(id))}
 function addPj(p){p.id=uid();p.ts=Date.now();st.pj.push(p);after();cloud(c=>c.put('projetos',p))}
 window.cloudState=c=>{
  if(!c.enabled){if(c.reason==='load'){recompute();V();return}st.cloud='off';if(st.user){st.user=null;try{localStorage.removeItem('cofre-duplo:uid')}catch(_){}}loadLocal();recompute();V();return}
@@ -29,24 +33,51 @@ window.cloudState=c=>{
  if(u!==st.user){st.user=u;try{u?localStorage.setItem('cofre-duplo:uid',u):localStorage.removeItem('cofre-duplo:uid')}catch(_){}loadLocal()}
  if(u)q.splice(0).forEach(f=>f(window.Cloud));
  recompute();V()};
-window.onRemote=(col,list,pend)=>{if(col==='tx'){st.tx=list.sort((a,b)=>b.ts-a.ts);st.pend=!!pend}else st.pj=list.sort((a,b)=>a.ts-b.ts);recompute();persist();V()};
+window.onRemote=(col,list,pend)=>{if(col==='tx'){st.tx=list.sort((a,b)=>b.ts-a.ts);st.pend=!!pend}else if(col==='contas')st.ct=list.sort((a,b)=>a.ts-b.ts);else st.pj=list.sort((a,b)=>a.ts-b.ts);recompute();persist();V()};
 st.user=LS('cofre-duplo:uid')||null;loadLocal();recompute();
 const dl=d=>d===dayKey(Date.now())?'hoje':d===dayKey(Date.now()-864e5)?'ontem':(d%100)+'/'+(Math.floor(d/100)%100);
 const K={sai:['−','x'],ent:['+','e'],gua:['+','g'],tr:['⇄','x']};
 const ks=()=>st.tab==='tudo'?['pessoal','empresa']:[st.tab];
-const tot=()=>{let c=0,r=0;ks().forEach(k=>{c+=S[k].conta;r+=S[k].pr.reduce((a,p)=>a+p.s,0)});return{c,r,l:c-r}};
+const mdiff=(a,b)=>{const[y1,m1]=a.split('-').map(Number),[y2,m2]=b.split('-').map(Number);return(y2-y1)*12+m2-m1};
+const pm=x=>{x=String(x).trim();if(x.includes(','))x=x.replace(/\./g,'').replace(',','.');return Math.round(parseFloat(x)*100)};
+function bills(ym,kk){return st.ct.filter(c=>kk.includes(c.k)).map(c=>{const d=mdiff(c.ini,ym);let ok,pc='';
+  if(c.rec==='mensal')ok=d>=0;else if(c.rec==='unica')ok=d===0;else{ok=d>=0&&d<c.par;pc=(d+1)+'/'+c.par}
+  if(!ok)return null;const p=st.tx.find(x=>x.cid===c.id&&x.mes===ym);return{c,ym,pc,pago:p,v:p?p.v:c.v}}).filter(Boolean).sort((a,b)=>a.c.dia-b.c.dia||a.c.n.localeCompare(b.c.n))}
+const tot=()=>{let c=0,r=0;ks().forEach(k=>{c+=S[k].conta;r+=S[k].pr.reduce((a,p)=>a+p.s,0)});const a=bills(mk(0),ks()).filter(b=>!b.pago).reduce((x,b)=>x+b.v,0);return{c,r,a,l:c-r-a}};
+function cardContas(){const B=bills(mk(0),ks());const hd=t=>`<section class="card"><h2>Contas do mês<button data-a="view" data-v="c">${t}</button></h2>`;
+ if(!B.length)return hd('Abrir')+'<p class="note" style="padding-top:8px">Cadastre as contas que vencem para ver o que falta pagar.</p></section>';
+ const pe=B.filter(b=>!b.pago),f=pe.reduce((x,b)=>x+b.v,0);
+ return hd('Ver todas')+`<div class="tot" style="color:var(--acc);font-size:26px">${R(f)}</div><p class="note">${pe.length?`Faltam ${pe.length} de ${B.length} contas`:'Tudo pago neste mês 🎉'}</p>${pe.slice(0,3).map(b=>`<div class="li"><div class="t">${b.c.n}<small>dia ${b.c.dia}</small></div><div class="v x">${R(b.v)}</div></div>`).join('')}</section>`}
+function contas(){const ym=mk(st.cm),B=bills(ym,ks()),cur=st.cm===0,hj=new Date().getDate();
+ const tt=B.reduce((x,b)=>x+b.v,0),pg=B.filter(b=>b.pago).reduce((x,b)=>x+b.v,0),pc=tt?Math.round(pg/tt*100):0;
+ const lin=b=>{const at=cur&&!b.pago&&b.c.dia<hj;return `<div class="li"><button class="ck" data-a="pay" data-v="${b.c.id}" aria-pressed="${!!b.pago}" aria-label="${b.pago?'Desmarcar pagamento':'Marcar como pago'}">${b.pago?'✓':''}</button><button class="t cb" data-a="copen" data-v="${b.c.id}"><span>${b.c.n}${b.pc?` <span class="tag">${b.pc}</span>`:''}${st.tab==='tudo'?`<span class="tag">${N[b.c.k]}</span>`:''}</span><small>dia ${b.c.dia}${at?' · venceu':''}${b.pago?' · pago':''}</small></button><div class="v ${b.pago?'e':at?'g':''}">${R(b.v)}</div></div>`};
+ return `${tabs()}<div class="hero"><div class="mnav"><button data-a="cm" data-v="-1" aria-label="Mês anterior">‹</button><p>${new Date(now.getFullYear(),now.getMonth()+st.cm,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</p><button data-a="cm" data-v="1" aria-label="Próximo mês">›</button></div>
+ <p style="margin-top:12px">Falta pagar</p><div class="big">${R(tt-pg)}</div><p class="note">Total ${R(tt)} · Pago ${R(pg)}</p><div class="bar"><i style="width:${pc}%"></i></div></div>
+ <section class="card"><h2>Contas<button data-a="copen" data-v="">+ Nova</button></h2>${B.length?B.map(lin).join(''):'<p class="note" style="padding-top:8px">Nenhuma conta neste mês. Toque em “+ Nova”.</p>'}</section>
+ <p class="note" style="text-align:center">Toque na bolinha para marcar como pago. Toque no nome para pagar com outro valor, editar ou excluir.</p><button class="link" data-a="import" style="display:block;margin:10px auto">Importar contas de um arquivo</button>`}
+function capCf(){if(sh.mode!=='cnew')return;const g=i=>{const e=document.getElementById(i);return e?e.value:''};sh.cf={n:g('cn'),v:g('cv'),dia:g('cd'),pa:g('cpa'),pt:g('cpt')}}
+function saveConta(){capCf();const f=sh.cf,v=pm(f.v),dia=parseInt(f.dia,10),n=(f.n||'').trim();
+ if(!n||isNaN(v)||v<=0||!(dia>=1&&dia<=31)){toast('Preencha nome, valor e dia (1 a 31).');return}
+ const old=sh.edit&&st.ct.find(x=>x.id===sh.edit);const c={n:n.slice(0,80),v,dia,k:sh.k,rec:sh.rec};
+ if(sh.rec==='parcelada'){const pt=parseInt(f.pt,10),pa=parseInt(f.pa,10);if(!(pt>=2&&pt<=120&&pa>=1&&pa<=pt)){toast('Informe a parcela atual e o total.');return}c.par=pt;c.ini=mk(st.cm-(pa-1))}
+ else c.ini=old&&old.rec===sh.rec?old.ini:mk(st.cm);
+ if(old){c.id=old.id;c.ts=old.ts;updCt(c)}else addCt(c);close();toast(old?'Conta atualizada':'Conta criada')}
+function importar(txt){let a;try{a=JSON.parse(txt)}catch(_){toast('Arquivo inválido.');return}if(!Array.isArray(a)){toast('Arquivo inválido.');return}let n=0;
+ a.forEach(x=>{const v=Math.round(Number(x.v)*100),dia=parseInt(x.dia,10);if(!x.n||!(v>0)||!(dia>=1&&dia<=31))return;const k=x.k==='empresa'?'empresa':'pessoal',rec=['mensal','unica','parcelada'].includes(x.rec)?x.rec:'mensal';
+  const c={n:String(x.n).slice(0,80),v,dia,k,rec,ini:mk(0)};if(rec==='parcelada'){const pt=parseInt(x.par,10),pa=parseInt(x.atual,10)||1;if(!(pt>=2&&pa>=1&&pa<=pt))return;c.par=pt;c.ini=mk(-(pa-1))}addCt(c);n++});toast(n+' contas importadas')}
 function row(x){const sg=x.kind==='aj'?[x.v>=0?'+':'−','x']:K[x.kind],v=x.kind==='aj'?Math.abs(x.v):x.v;
  return `<div class="li"><div class="t">${x.kind==='gua'?'Guardado em '+x.t:x.t}<small>${N[x.k]} · ${dl(x.d)}</small></div><div class="v ${sg[1]}">${sg[0]}${R(v)}</div></div>`}
 const tabs=()=>`<div class="tabs" role="group" aria-label="Espaço">${['pessoal','empresa','tudo'].map(x=>`<button data-a="tab" data-v="${x}" aria-pressed="${st.tab===x}">${x==='tudo'?'Tudo':N[x]}</button>`).join('')}</div>`;
-const nav=()=>`<nav class="nav">${[['h','Hoje'],['hi','Histórico']].map(x=>`<button data-a="view" data-v="${x[0]}" aria-pressed="${st.v===x[0]}">${x[1]}</button>`).join('')}</nav>`;
+const nav=()=>`<nav class="nav">${[['h','Hoje'],['c','Contas'],['hi','Histórico']].map(x=>`<button data-a="view" data-v="${x[0]}" aria-pressed="${st.v===x[0]}">${x[1]}</button>`).join('')}</nav>`;
 const stat=()=>st.cloud!=='on'||!st.user?'':!navigator.onLine?'Sem internet. O que você lançar fica salvo e sobe sozinho quando voltar.':st.pend?'Enviando…':'Tudo sincronizado ✓';
 function home(){const t=tot(),L=st.tx.filter(x=>st.tab==='tudo'||x.k===st.tab).slice(0,4);
  const pj=ks().flatMap(k=>S[k].pr.map(p=>{const f=p.meta-p.s,pc=Math.min(100,Math.max(0,Math.round(p.s/p.meta*100)));
   return `<div class="pot"><div class="row"><span>${p.n}${st.tab==='tudo'?`<span class="tag">${N[k]}</span>`:''}</span><span>${R(p.s)}</span></div><small class="note">${pc}% de ${R(p.meta)}</small><div class="bar" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pc}%"></i></div><p class="sug">${f<=0?'Meta batida. 🎉':`Guarde ${R(Math.ceil(f/ml(p)))} por mês até ${mes(p.prazo)}.`}</p></div>`})).join('');
  return `<div class="hero"><p>Saldo livre</p><div class="big">${R(t.l)}</div>
- <p class="note">Na conta ${R(t.c)} · Reservado em projetos ${R(t.r)}</p><p class="note" style="margin-top:4px">${stat()}</p><button class="link" data-a="open" data-v="conf">Conferir saldo</button>${st.tx.length?'':'<p class="note" style="margin-top:8px">Comece informando o saldo atual em “Conferir saldo”.</p>'}</div>
+ <p class="note">Na conta ${R(t.c)} · Reservado ${R(t.r)} · A pagar ${R(t.a)}</p><p class="note" style="margin-top:4px">${stat()}</p><button class="link" data-a="open" data-v="conf">Conferir saldo</button>${st.tx.length?'':'<p class="note" style="margin-top:8px">Comece informando o saldo atual em “Conferir saldo”.</p>'}</div>
  <div class="actions"><button class="a-ent" data-a="open" data-v="ent">+ Entrada</button><button class="a-sai" data-a="open" data-v="sai">+ Saída</button><button class="a-gua" data-a="open" data-v="gua">Guardar</button></div>
  <div class="sec"><button class="link" data-a="open" data-v="tr">Transferir entre Pessoal e Empresa</button></div>
+ ${cardContas()}
  <section class="card"><h2>Projetos<button data-a="open" data-v="proj">+ Novo</button></h2>${pj||'<p class="note" style="padding-top:8px">Nenhum projeto ainda. Crie um para uma compra, viagem ou investimento.</p>'}</section>
  <section class="card"><h2>Últimos lançamentos</h2>${L.length?L.map(row).join(''):'<p class="note" style="padding-top:8px">Nada ainda.</p>'}</section>`}
 function hist(){const L=st.tx.filter(x=>st.tab==='tudo'||x.k===st.tab);const ym=Math.floor(dayKey(Date.now())/100);let e=0,s=0,g=0;
@@ -64,7 +95,7 @@ const loginHtml=()=>`<div class="hero"><p>Cofre Duplo</p><div class="big" style=
  <p class="note" style="margin-top:8px" role="status">${st.err||''}</p></section>`;
 function V(){document.documentElement.style.setProperty('--acc',st.tab==='empresa'?'var(--emp)':'var(--pes)');if(st.v!=='hi')st.cr=false;
  const a=document.getElementById('app');if(st.cloud==='on'&&!st.user){a.innerHTML=loginHtml();return}
- a.innerHTML=tabs()+(st.v==='hi'?hist():home())+nav()}
+ a.innerHTML=(st.v==='c'?contas():tabs()+(st.v==='hi'?hist():home()))+nav()}
 const errMsg=e=>({'auth/invalid-credential':'E-mail ou senha incorretos.','auth/invalid-email':'E-mail inválido.','auth/email-already-in-use':'Este e-mail já tem conta. Use Entrar.','auth/weak-password':'Senha fraca. Use pelo menos 8 caracteres.','auth/network-request-failed':'Sem internet. Conecte-se para entrar.','auth/popup-closed-by-user':'Login cancelado.','auth/cancelled-popup-request':'Login cancelado.','auth/too-many-requests':'Muitas tentativas. Aguarde um pouco.'})[e&&e.code]||'Não foi possível concluir. Tente de novo.';
 async function authDo(k){if(k==='google'){st.err='';try{await window.Cloud.google()}catch(e){st.err=errMsg(e)}return V()}
  const em=document.getElementById('em').value.trim(),pw=document.getElementById('pw').value;st.em=em;st.err='';
@@ -72,7 +103,7 @@ async function authDo(k){if(k==='google'){st.err='';try{await window.Cloud.googl
  try{const C=window.Cloud;if(k==='in')await C.signIn(em,pw);if(k==='up')await C.signUp(em,pw);if(k==='forgot'){await C.reset(em);st.err='Enviamos um e-mail para redefinir a senha.'}}catch(e){st.err=errMsg(e)}V()}
 const sh={mode:'sai',k:'pessoal',cents:'',cat:null,pot:null,dir:'empresa'};
 function sheet(){const m=sh.mode,k=sh.k,s=S[k],v=parseInt(sh.cents||'0',10);
- const T={ent:'Nova entrada',sai:'Nova saída',gua:'Guardar em um projeto',tr:'Transferir',conf:'Conferir saldo',proj:'Novo projeto'}[m];
+ const T={ent:'Nova entrada',sai:'Nova saída',gua:'Guardar em um projeto',tr:'Transferir',conf:'Conferir saldo',proj:'Novo projeto',cta:'Conta',cnew:'Conta'}[m];
  const acc=(m==='tr'?'pessoal':k)==='empresa'?'var(--emp)':'var(--pes)';
  const seg=m==='tr'?`<div class="seg"><button data-a="dir" data-v="empresa" aria-pressed="${sh.dir==='empresa'}">Empresa → Pessoal</button><button data-a="dir" data-v="pessoal" aria-pressed="${sh.dir==='pessoal'}">Pessoal → Empresa</button></div><p class="hint">Não conta como entrada nem saída.</p>`
   :`<div class="seg">${['pessoal','empresa'].map(x=>`<button data-a="space" data-v="${x}" aria-pressed="${k===x}">${N[x]}</button>`).join('')}</div>`;
@@ -80,6 +111,18 @@ function sheet(){const m=sh.mode,k=sh.k,s=S[k],v=parseInt(sh.cents||'0',10);
  if(m==='sai'||m==='ent')mid=`<p class="hint">Categoria (opcional)</p><div class="chips">${s[m].map(c=>`<button class="chip" data-a="cat" data-v="${c}" aria-pressed="${sh.cat===c}">${c}</button>`).join('')}</div>`;
  if(m==='gua'){mid=s.pr.length?`<p class="hint">Qual projeto?</p><div class="pl">${s.pr.map((p,i)=>`<button class="chip" data-a="pot" data-v="${i}" aria-pressed="${sh.pot===i}"><b>${p.n}</b><span>${R(p.s)}</span></button>`).join('')}</div>`:'<p class="hint">Este espaço ainda não tem projetos. Crie um na tela Hoje.</p>';ok=v>0&&sh.pot!==null}
  if(m==='conf'){mid=`<p class="hint">No app está ${R(s.conta)}. Digite o valor que aparece no banco.</p>`;ok=sh.cents!==''}
+ const KP=`<div class="keys">${[1,2,3,4,5,6,7,8,9,'00',0,'⌫'].map(x=>`<button data-a="key" data-v="${x}">${x}</button>`).join('')}</div>`;
+ if(m==='cta'){const c=st.ct.find(x=>x.id===sh.cid);if(!c)return '';const b=bills(sh.ym,[c.k]).find(x=>x.c.id===c.id),pg=b&&b.pago;
+  return `<div style="--acc:${acc}"><div class="sh-top"><b>${c.n}</b><button class="x-btn" data-a="close" aria-label="Fechar">✕</button></div><p class="hint">${N[c.k]} · dia ${c.dia}${b&&b.pc?' · parcela '+b.pc:''}</p>
+  ${pg?`<div class="amt">${R(pg.v)}</div><p class="hint" style="text-align:center">Pago</p><button class="save" data-a="unpay" data-v="${c.id}">Desmarcar pagamento</button>`:`<div class="amt">${R(v)}</div>${KP}<button class="save" data-a="payv" ${v>0?'':'disabled'}>Pagar ${R(v)}</button>`}
+  <div class="seg" style="margin-top:10px"><button data-a="cedit" data-v="${c.id}">Editar conta</button><button data-a="cdel" data-v="${c.id}">${sh.del?'Toque de novo para excluir':'Excluir conta'}</button></div></div>`}
+ if(m==='cnew'){const f=sh.cf||{};return `<div style="--acc:${acc}"><div class="sh-top"><b>${sh.edit?'Editar conta':'Nova conta'}</b><button class="x-btn" data-a="close" aria-label="Fechar">✕</button></div>${seg}
+  <p class="hint">Nome</p><input class="f" id="cn" value="${f.n||''}" placeholder="Ex.: Aluguel, internet, cartão">
+  <p class="hint">Valor (R$)</p><input class="f" id="cv" inputmode="decimal" value="${f.v||''}" placeholder="0,00">
+  <p class="hint">Dia do vencimento</p><input class="f" id="cd" inputmode="numeric" value="${f.dia||''}" placeholder="1 a 31">
+  <p class="hint">Repetição</p><div class="seg">${[['mensal','Todo mês'],['unica','Só este mês'],['parcelada','Parcelada']].map(([r,l])=>`<button data-a="crec" data-v="${r}" aria-pressed="${sh.rec===r}">${l}</button>`).join('')}</div>
+  ${sh.rec==='parcelada'?`<p class="hint">Parcela atual e total de parcelas</p><div class="seg"><input class="f" id="cpa" inputmode="numeric" placeholder="Atual (ex.: 3)" value="${f.pa||''}"><input class="f" id="cpt" inputmode="numeric" placeholder="Total (ex.: 12)" value="${f.pt||''}"></div>`:''}
+  <button class="save" data-a="csave">Salvar conta</button></div>`}
  if(m==='proj')return `<div style="--acc:${acc}"><div class="sh-top"><b>${T}</b><button class="x-btn" data-a="close" aria-label="Fechar">✕</button></div>${seg}
   <p class="hint">Nome</p><input class="f" id="pn" placeholder="Ex.: Moto, viagem, equipamento">
   <p class="hint">Quanto precisa juntar (R$)</p><input class="f" id="pm" inputmode="decimal" placeholder="9000,00">
@@ -110,18 +153,31 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='view'){st.v=v;V();scrollTo(0,0)}
  if(a==='open'){Object.assign(sh,{mode:v,cents:'',cat:null,pot:null,dir:'empresa',k:st.tab==='tudo'?(st.lastK||'pessoal'):st.tab});document.getElementById('ov').classList.add('on');paint()}
  if(a==='close')close();
- if(a==='space'){sh.k=v;sh.cat=null;sh.pot=null;paint()}
+ if(a==='space'){capCf();sh.k=v;sh.cat=null;sh.pot=null;paint()}
  if(a==='dir'){sh.dir=v;paint()}
  if(a==='cat'){sh.cat=sh.cat===v?null:v;paint()}
  if(a==='pot'){sh.pot=+v;paint()}
  if(a==='key'){sh.cents=v==='⌫'?sh.cents.slice(0,-1):((sh.cents+v).length<=9?String(parseInt((sh.cents+v)||'0',10)):sh.cents);if(sh.cents==='0'&&sh.mode!=='conf')sh.cents='';paint()}
  if(a==='save')save();
  if(a==='saveproj')saveProj();
+ if(a==='cm'){st.cm+=+v;V()}
+ if(a==='pay'){const c=st.ct.find(x=>x.id===v);if(c){const ym=mk(st.cm),b=bills(ym,[c.k]).find(x=>x.c.id===c.id);if(b&&b.pago){delTx(b.pago.id);toast(c.n+': pagamento desfeito')}else payBill(c.id,ym,c.v)}}
+ if(a==='copen'){document.getElementById('ov').classList.add('on');if(v){const c=st.ct.find(x=>x.id===v);Object.assign(sh,{mode:'cta',cid:v,ym:mk(st.cm),k:c.k,cents:String(c.v),del:false})}
+  else Object.assign(sh,{mode:'cnew',edit:null,cf:{},rec:'mensal',k:st.tab==='tudo'?(st.lastK||'pessoal'):st.tab});paint()}
+ if(a==='payv'){payBill(sh.cid,sh.ym,parseInt(sh.cents||'0',10));close()}
+ if(a==='unpay'){const c=st.ct.find(x=>x.id===v),b=c&&bills(sh.ym,[c.k]).find(x=>x.c.id===c.id);if(b&&b.pago)delTx(b.pago.id);close()}
+ if(a==='cedit'){const c=st.ct.find(x=>x.id===v),pa=c.rec==='parcelada'?Math.min(c.par,Math.max(1,mdiff(c.ini,mk(st.cm))+1)):'';
+  Object.assign(sh,{mode:'cnew',edit:c.id,rec:c.rec,k:c.k,cf:{n:c.n,v:(c.v/100).toFixed(2).replace('.',','),dia:c.dia,pa:pa,pt:c.par||''}});paint()}
+ if(a==='cdel'){if(sh.del){delCt(v);close()}else{sh.del=true;paint()}}
+ if(a==='crec'){capCf();sh.rec=v;paint()}
+ if(a==='csave')saveConta();
+ if(a==='import')document.getElementById('imp').click();
  if(a==='auth')authDo(v);
  if(a==='logout'&&window.Cloud)window.Cloud.signOut();
- if(a==='export'){const bl=new Blob([JSON.stringify({tx:st.tx,pj:st.pj},null,1)],{type:'application/json'}),u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download='cofre-duplo-backup-'+now.toISOString().slice(0,10)+'.json';l.click();URL.revokeObjectURL(u)}
- if(a==='reset'){if(st.cr){st.tx.forEach(x=>cloud(c=>c.del('tx',x.id)));st.pj.forEach(p=>cloud(c=>c.del('projetos',p.id)));st.tx=[];st.pj=[];st.cr=false;after()}else{st.cr=true;V()}}
+ if(a==='export'){const bl=new Blob([JSON.stringify({tx:st.tx,pj:st.pj,ct:st.ct},null,1)],{type:'application/json'}),u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download='cofre-duplo-backup-'+now.toISOString().slice(0,10)+'.json';l.click();URL.revokeObjectURL(u)}
+ if(a==='reset'){if(st.cr){st.tx.forEach(x=>cloud(c=>c.del('tx',x.id)));st.pj.forEach(p=>cloud(c=>c.del('projetos',p.id)));st.ct.forEach(c=>cloud(x=>x.del('contas',c.id)));st.tx=[];st.pj=[];st.ct=[];st.cr=false;after()}else{st.cr=true;V()}}
  if(a==='undo'&&undo){undo();undo=null;document.getElementById('toast').classList.remove('on')}});
+const imp=document.getElementById('imp');if(imp&&imp.addEventListener)imp.addEventListener('change',()=>{const f=imp.files&&imp.files[0];if(f)f.text().then(importar);imp.value=''});
 window.addEventListener('online',V);window.addEventListener('offline',V);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 V();
