@@ -1,0 +1,19 @@
+import {firebaseConfig as cfg} from './firebase-config.mjs';
+const B='https://www.gstatic.com/firebasejs/10.12.2/';
+const state=s=>window.cloudState&&window.cloudState(s);
+if(!cfg||!cfg.apiKey||String(cfg.apiKey).startsWith('COLE')){state({enabled:false,reason:'config'})}
+else try{
+ const [{initializeApp},A,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+ const app=initializeApp(cfg),auth=A.getAuth(app);
+ const db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})});
+ const ref=(n,id)=>F.doc(db,'users',auth.currentUser.uid,n,id);
+ window.Cloud={get ready(){return !!auth.currentUser},
+  signIn:(e,p)=>A.signInWithEmailAndPassword(auth,e,p),signUp:(e,p)=>A.createUserWithEmailAndPassword(auth,e,p),
+  reset:e=>A.sendPasswordResetEmail(auth,e),signOut:()=>A.signOut(auth),
+  put:(n,r)=>{const {id,...d}=r;Object.keys(d).forEach(k=>d[k]===undefined&&delete d[k]);return F.setDoc(ref(n,id),d).catch(console.error)},
+  del:(n,id)=>F.deleteDoc(ref(n,id)).catch(console.error)};
+ let un=[];
+ A.onAuthStateChanged(auth,u=>{un.forEach(f=>f());un=[];
+  if(u)for(const n of ['tx','projetos'])un.push(F.onSnapshot(F.collection(db,'users',u.uid,n),{includeMetadataChanges:true},s=>window.onRemote&&window.onRemote(n,s.docs.map(d=>({id:d.id,...d.data()})),s.metadata.hasPendingWrites)));
+  state({enabled:true,user:u?u.uid:null})});
+}catch(e){console.error(e);state({enabled:false,reason:'load'})}

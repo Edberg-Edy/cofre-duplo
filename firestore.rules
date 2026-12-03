@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function dono(uid) { return request.auth != null && request.auth.uid == uid; }
+    function espaco(s) { return s in ['pessoal', 'empresa']; }
+    function txValida(d) {
+      return d.keys().hasOnly(['kind', 'k', 'v', 't', 'd', 'ts', 'pid'])
+        && d.keys().hasAll(['kind', 'k', 'v', 't', 'd', 'ts'])
+        && d.kind in ['ent', 'sai', 'gua', 'tr', 'aj'] && espaco(d.k)
+        && d.v is int && d.t is string && d.t.size() <= 80
+        && d.d is int && d.ts is int
+        && (!('pid' in d) || (d.pid is string && d.pid.size() <= 40));
+    }
+    function pjValido(d) {
+      return d.keys().hasOnly(['n', 'meta', 'prazo', 'k', 'ts'])
+        && d.keys().hasAll(['n', 'meta', 'prazo', 'k', 'ts'])
+        && d.n is string && d.n.size() > 0 && d.n.size() <= 80
+        && d.meta is int && d.meta > 0
+        && d.prazo is string && d.prazo.size() == 7
+        && espaco(d.k) && d.ts is int;
+    }
+    match /users/{uid}/tx/{id} {
+      allow read, delete: if dono(uid);
+      allow create, update: if dono(uid) && txValida(request.resource.data);
+    }
+    match /users/{uid}/projetos/{id} {
+      allow read, delete: if dono(uid);
+      allow create, update: if dono(uid) && pjValido(request.resource.data);
+    }
+  }
+}

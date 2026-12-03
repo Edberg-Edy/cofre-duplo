@@ -1,23 +1,37 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const now=new Date(),D=now.getDate(),N={pessoal:'Pessoal',empresa:'Empresa'};
+const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const mk=n=>{const d=new Date(now.getFullYear(),now.getMonth()+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const mes=p=>{const[y,m]=p.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('pt-BR',{month:'short',year:'numeric'})};
 const ml=p=>{const[y,m]=p.prazo.split('-').map(Number);return Math.max(1,(y-now.getFullYear())*12+(m-1-now.getMonth()))};
-const S={
- pessoal:{conta:520000,sai:['Mercado','Casa','Transporte','Lazer','Saúde','Outros'],ent:['Salário','Freela','Outros'],
-  pr:[{n:'Reserva de emergência',meta:1200000,s:340000,prazo:mk(12)},{n:'Viagem',meta:300000,s:65000,prazo:mk(6)},{n:'Aposentadoria',meta:5000000,s:820000,prazo:mk(120)}]},
- empresa:{conta:860000,sai:['Fornecedores','Impostos','Marketing','Aluguel','Equipe','Outros'],ent:['Vendas','Serviços','Clientes','Outros'],
-  pr:[{n:'Impostos (DAS)',meta:103300,s:51600,prazo:mk(2)},{n:'Equipamento novo',meta:300000,s:40000,prazo:mk(8)}]}};
-const st={tab:'pessoal',v:'h',lastK:null,tx:[
- {kind:'sai',k:'pessoal',v:3590,t:'Mercado',d:D-1},{kind:'ent',k:'empresa',v:18500,t:'Vendas',d:D-1},{kind:'sai',k:'empresa',v:5500,t:'Fornecedores',d:D-1},
- {kind:'gua',k:'pessoal',v:10000,t:'Viagem',d:D-2},{kind:'ent',k:'empresa',v:14200,t:'Serviços',d:D-2},{kind:'sai',k:'pessoal',v:8900,t:'Lazer',d:D-2}]};
-const KEY='cofre-duplo:v1',DEMO=location.hash==='#demo';
-function persist(){if(DEMO)return;try{localStorage.setItem(KEY,JSON.stringify({p:{c:S.pessoal.conta,r:S.pessoal.pr},e:{c:S.empresa.conta,r:S.empresa.pr},tx:st.tx,tab:st.tab}))}catch(_){}}
-function load(){if(DEMO)return;let d=null;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(_){}
- if(d){S.pessoal.conta=d.p.c;S.pessoal.pr=d.p.r;S.empresa.conta=d.e.c;S.empresa.pr=d.e.r;st.tx=d.tx;st.tab=d.tab||'pessoal'}
- else{S.pessoal.conta=0;S.pessoal.pr=[];S.empresa.conta=0;S.empresa.pr=[];st.tx=[]}}
-load();
-const dl=d=>d===D?'hoje':d===D-1?'ontem':d+'/'+(now.getMonth()+1);
+const S={pessoal:{conta:0,pr:[],sai:['Mercado','Casa','Transporte','Lazer','Saúde','Outros'],ent:['Salário','Freela','Outros']},
+ empresa:{conta:0,pr:[],sai:['Fornecedores','Impostos','Marketing','Aluguel','Equipe','Outros'],ent:['Vendas','Serviços','Clientes','Outros']}};
+const st={tab:'pessoal',v:'h',lastK:null,tx:[],pj:[],user:null,cloud:null,pend:false,err:'',em:'',cr:false};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const LS=k=>{try{return localStorage.getItem(k)}catch(_){return null}};
+const key=()=>'cofre-duplo:v2:'+(st.user||'local');
+function persist(){try{localStorage.setItem(key(),JSON.stringify({tx:st.tx,pj:st.pj}))}catch(_){}}
+function loadLocal(){let d=null;try{d=JSON.parse(LS(key())||'null')}catch(_){}st.tx=(d&&d.tx)||[];st.pj=(d&&d.pj)||[]}
+function recompute(){const by={};for(const k of ['pessoal','empresa']){S[k].conta=0;S[k].pr=st.pj.filter(p=>p.k===k).map(p=>({...p,s:0}));S[k].pr.forEach(p=>by[p.id]=p)}
+ for(const x of st.tx){const a=S[x.k];if(!a)continue;
+  if(x.kind==='ent')a.conta+=x.v;else if(x.kind==='sai')a.conta-=x.v;else if(x.kind==='aj')a.conta+=x.v;
+  else if(x.kind==='tr'){a.conta-=x.v;S[x.k==='empresa'?'pessoal':'empresa'].conta+=x.v}
+  else if(x.kind==='gua'&&by[x.pid])by[x.pid].s+=x.v}}
+const q=[];
+const cloud=f=>{if(st.cloud==='off')return;if(window.Cloud&&window.Cloud.ready)f(window.Cloud);else q.push(f)};
+const after=()=>{recompute();persist();V()};
+function addTx(r){r.id=uid();r.ts=Date.now();r.d=dayKey(r.ts);st.tx.unshift(r);after();cloud(c=>c.put('tx',r));return r.id}
+function delTx(id){st.tx=st.tx.filter(x=>x.id!==id);after();cloud(c=>c.del('tx',id))}
+function addPj(p){p.id=uid();p.ts=Date.now();st.pj.push(p);after();cloud(c=>c.put('projetos',p))}
+window.cloudState=c=>{
+ if(!c.enabled){if(c.reason==='load'){recompute();V();return}st.cloud='off';if(st.user){st.user=null;try{localStorage.removeItem('cofre-duplo:uid')}catch(_){}}loadLocal();recompute();V();return}
+ st.cloud='on';const u=c.user||null;
+ if(u!==st.user){st.user=u;try{u?localStorage.setItem('cofre-duplo:uid',u):localStorage.removeItem('cofre-duplo:uid')}catch(_){}loadLocal()}
+ if(u)q.splice(0).forEach(f=>f(window.Cloud));
+ recompute();V()};
+window.onRemote=(col,list,pend)=>{if(col==='tx'){st.tx=list.sort((a,b)=>b.ts-a.ts);st.pend=!!pend}else st.pj=list.sort((a,b)=>a.ts-b.ts);recompute();persist();V()};
+st.user=LS('cofre-duplo:uid')||null;loadLocal();recompute();
+const dl=d=>d===dayKey(Date.now())?'hoje':d===dayKey(Date.now()-864e5)?'ontem':(d%100)+'/'+(Math.floor(d/100)%100);
 const K={sai:['−','x'],ent:['+','e'],gua:['+','g'],tr:['⇄','x']};
 const ks=()=>st.tab==='tudo'?['pessoal','empresa']:[st.tab];
 const tot=()=>{let c=0,r=0;ks().forEach(k=>{c+=S[k].conta;r+=S[k].pr.reduce((a,p)=>a+p.s,0)});return{c,r,l:c-r}};
@@ -25,24 +39,36 @@ function row(x){const sg=x.kind==='aj'?[x.v>=0?'+':'−','x']:K[x.kind],v=x.kind
  return `<div class="li"><div class="t">${x.kind==='gua'?'Guardado em '+x.t:x.t}<small>${N[x.k]} · ${dl(x.d)}</small></div><div class="v ${sg[1]}">${sg[0]}${R(v)}</div></div>`}
 const tabs=()=>`<div class="tabs" role="group" aria-label="Espaço">${['pessoal','empresa','tudo'].map(x=>`<button data-a="tab" data-v="${x}" aria-pressed="${st.tab===x}">${x==='tudo'?'Tudo':N[x]}</button>`).join('')}</div>`;
 const nav=()=>`<nav class="nav">${[['h','Hoje'],['hi','Histórico']].map(x=>`<button data-a="view" data-v="${x[0]}" aria-pressed="${st.v===x[0]}">${x[1]}</button>`).join('')}</nav>`;
+const stat=()=>st.cloud!=='on'||!st.user?'':!navigator.onLine?'Sem internet. O que você lançar fica salvo e sobe sozinho quando voltar.':st.pend?'Enviando…':'Tudo sincronizado ✓';
 function home(){const t=tot(),L=st.tx.filter(x=>st.tab==='tudo'||x.k===st.tab).slice(0,4);
- const pj=ks().flatMap(k=>S[k].pr.map((p,i)=>{const f=p.meta-p.s,pc=Math.min(100,Math.round(p.s/p.meta*100));
+ const pj=ks().flatMap(k=>S[k].pr.map(p=>{const f=p.meta-p.s,pc=Math.min(100,Math.max(0,Math.round(p.s/p.meta*100)));
   return `<div class="pot"><div class="row"><span>${p.n}${st.tab==='tudo'?`<span class="tag">${N[k]}</span>`:''}</span><span>${R(p.s)}</span></div><small class="note">${pc}% de ${R(p.meta)}</small><div class="bar" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pc}%"></i></div><p class="sug">${f<=0?'Meta batida. 🎉':`Guarde ${R(Math.ceil(f/ml(p)))} por mês até ${mes(p.prazo)}.`}</p></div>`})).join('');
  return `<div class="hero"><p>Saldo livre</p><div class="big">${R(t.l)}</div>
- <p class="note">Na conta ${R(t.c)} · Reservado em projetos ${R(t.r)}</p><button class="link" data-a="open" data-v="conf">Conferir saldo</button>${st.tx.length?'':'<p class="note" style="margin-top:8px">Comece informando o saldo atual em “Conferir saldo”.</p>'}</div>
+ <p class="note">Na conta ${R(t.c)} · Reservado em projetos ${R(t.r)}</p><p class="note" style="margin-top:4px">${stat()}</p><button class="link" data-a="open" data-v="conf">Conferir saldo</button>${st.tx.length?'':'<p class="note" style="margin-top:8px">Comece informando o saldo atual em “Conferir saldo”.</p>'}</div>
  <div class="actions"><button class="a-ent" data-a="open" data-v="ent">+ Entrada</button><button class="a-sai" data-a="open" data-v="sai">+ Saída</button><button class="a-gua" data-a="open" data-v="gua">Guardar</button></div>
  <div class="sec"><button class="link" data-a="open" data-v="tr">Transferir entre Pessoal e Empresa</button></div>
  <section class="card"><h2>Projetos<button data-a="open" data-v="proj">+ Novo</button></h2>${pj||'<p class="note" style="padding-top:8px">Nenhum projeto ainda. Crie um para uma compra, viagem ou investimento.</p>'}</section>
  <section class="card"><h2>Últimos lançamentos</h2>${L.length?L.map(row).join(''):'<p class="note" style="padding-top:8px">Nada ainda.</p>'}</section>`}
-function hist(){const L=st.tx.filter(x=>st.tab==='tudo'||x.k===st.tab);let e=0,s=0,g=0;L.forEach(x=>{if(x.kind==='ent')e+=x.v;if(x.kind==='sai')s+=x.v;if(x.kind==='gua')g+=x.v});
+function hist(){const L=st.tx.filter(x=>st.tab==='tudo'||x.k===st.tab);const ym=Math.floor(dayKey(Date.now())/100);let e=0,s=0,g=0;
+ L.filter(x=>Math.floor(x.d/100)===ym).forEach(x=>{if(x.kind==='ent')e+=x.v;if(x.kind==='sai')s+=x.v;if(x.kind==='gua')g+=x.v});
  const days=[...new Set(L.map(x=>x.d))].sort((a,b)=>b-a);
  const r=(a,b,c)=>`<div class="li"><div class="t">${a}</div><div class="v ${c}">${R(b)}</div></div>`;
  return `<div class="hero"><p>${now.toLocaleDateString('pt-BR',{month:'long'})}</p></div>
  <section class="card"><h2>Resumo do mês</h2>${r('Entrou',e,'e')}${r('Saiu',s,'x')}${r('Guardado em projetos',g,'g')}<p class="note" style="margin-top:8px">No fim do mês, use “Conferir saldo” na tela Hoje para alinhar com o banco.</p></section>
  ${days.map(d=>`<section class="card"><h2>${dl(d)}</h2>${L.filter(x=>x.d===d).map(row).join('')}</section>`).join('')}
- <section class="card"><h2>Seus dados</h2><p class="note" style="margin:6px 0 10px">Ficam salvos só neste aparelho. Faça backup de vez em quando.</p><div class="seg"><button data-a="export">Exportar backup</button><button data-a="reset">${st.cr?'Toque de novo para apagar':'Apagar tudo'}</button></div></section>`}
-function V(){if(st.v!=='hi')st.cr=false;document.documentElement.style.setProperty('--acc',st.tab==='empresa'?'var(--emp)':'var(--pes)');
- document.getElementById('app').innerHTML=tabs()+(st.v==='hi'?hist():home())+nav();persist()}
+ <section class="card"><h2>Seus dados</h2><p class="note" style="margin:6px 0 10px">${st.user?'Salvos na sua conta e neste aparelho.':'Salvos só neste aparelho.'} Faça backup de vez em quando.</p><div class="seg"><button data-a="export">Exportar backup</button><button data-a="reset">${st.cr?'Toque de novo para apagar':'Apagar tudo'}</button></div>${st.user?'<button class="link" data-a="logout">Sair da conta</button>':''}</section>`}
+const loginHtml=()=>`<div class="hero"><p>Cofre Duplo</p><div class="big" style="font-size:44px">Entrar</div><p class="note">Sua conta guarda tudo com segurança e sincroniza entre aparelhos.</p></div>
+ <section class="card"><input class="f" id="em" type="email" autocomplete="email" placeholder="E-mail" value="${st.em||''}"><input class="f" id="pw" type="password" autocomplete="current-password" placeholder="Senha (8 ou mais caracteres)">
+ <button class="save" data-a="auth" data-v="in" style="margin-top:0">Entrar</button>
+ <div class="seg" style="margin-top:10px"><button data-a="auth" data-v="up">Criar conta</button><button data-a="auth" data-v="forgot">Esqueci a senha</button></div>
+ <p class="note" style="margin-top:8px" role="status">${st.err||''}</p></section>`;
+function V(){document.documentElement.style.setProperty('--acc',st.tab==='empresa'?'var(--emp)':'var(--pes)');if(st.v!=='hi')st.cr=false;
+ const a=document.getElementById('app');if(st.cloud==='on'&&!st.user){a.innerHTML=loginHtml();return}
+ a.innerHTML=tabs()+(st.v==='hi'?hist():home())+nav()}
+const errMsg=e=>({'auth/invalid-credential':'E-mail ou senha incorretos.','auth/invalid-email':'E-mail inválido.','auth/email-already-in-use':'Este e-mail já tem conta. Use Entrar.','auth/weak-password':'Senha fraca. Use pelo menos 8 caracteres.','auth/network-request-failed':'Sem internet. Conecte-se para entrar.','auth/too-many-requests':'Muitas tentativas. Aguarde um pouco.'})[e&&e.code]||'Não foi possível concluir. Tente de novo.';
+async function authDo(k){const em=document.getElementById('em').value.trim(),pw=document.getElementById('pw').value;st.em=em;st.err='';
+ if(!em||(k!=='forgot'&&pw.length<8)){st.err=k==='forgot'?'Digite seu e-mail.':'Informe e-mail e senha com 8 ou mais caracteres.';return V()}
+ try{const C=window.Cloud;if(k==='in')await C.signIn(em,pw);if(k==='up')await C.signUp(em,pw);if(k==='forgot'){await C.reset(em);st.err='Enviamos um e-mail para redefinir a senha.'}}catch(e){st.err=errMsg(e)}V()}
 const sh={mode:'sai',k:'pessoal',cents:'',cat:null,pot:null,dir:'empresa'};
 function sheet(){const m=sh.mode,k=sh.k,s=S[k],v=parseInt(sh.cents||'0',10);
  const T={ent:'Nova entrada',sai:'Nova saída',gua:'Guardar em um projeto',tr:'Transferir',conf:'Conferir saldo',proj:'Novo projeto'}[m];
@@ -66,17 +92,17 @@ const paint=()=>document.getElementById('sheet').innerHTML=sheet();
 const close=()=>document.getElementById('ov').classList.remove('on');
 let undo=null,tt;
 function toast(msg,fn){const t=document.getElementById('toast');t.innerHTML=`<span>${msg}</span>${fn?'<button data-a="undo">Desfazer</button>':''}`;t.classList.add('on');undo=fn;clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),5000)}
-function save(){const v=parseInt(sh.cents||'0',10),m=sh.mode,k=sh.k,s=S[k];let rec,rev,msg;
- if(m==='sai'){s.conta-=v;rec={kind:'sai',k,v,t:sh.cat||'Saída'};rev=()=>{s.conta+=v};msg='Saída de '+R(v)+' salva'}
- if(m==='ent'){s.conta+=v;rec={kind:'ent',k,v,t:sh.cat||'Entrada'};rev=()=>{s.conta-=v};msg='Entrada de '+R(v)+' salva'}
- if(m==='gua'){const p=s.pr[sh.pot];p.s+=v;rec={kind:'gua',k,v,t:p.n};rev=()=>{p.s-=v};msg=R(v)+' guardados em '+p.n}
- if(m==='tr'){const f=sh.dir,to=f==='empresa'?'pessoal':'empresa';S[f].conta-=v;S[to].conta+=v;rec={kind:'tr',k:f,v,t:'Para '+N[to]};rev=()=>{S[f].conta+=v;S[to].conta-=v};msg=R(v)+' transferidos para '+N[to]}
- if(m==='conf'){const d=v-s.conta;s.conta=v;rec={kind:'aj',k,v:d,t:'Ajuste de saldo'};rev=()=>{s.conta-=d};msg='Saldo conferido. Diferença: '+R(d)}
- rec.d=D;st.tx.unshift(rec);if(m!=='tr')st.lastK=k;close();V();toast(msg,()=>{st.tx.shift();rev();V()})}
+function save(){const v=parseInt(sh.cents||'0',10),m=sh.mode,k=sh.k,s=S[k];let msg,id;
+ if(m==='sai'){id=addTx({kind:'sai',k,v,t:sh.cat||'Saída'});msg='Saída de '+R(v)+' salva'}
+ if(m==='ent'){id=addTx({kind:'ent',k,v,t:sh.cat||'Entrada'});msg='Entrada de '+R(v)+' salva'}
+ if(m==='gua'){const p=s.pr[sh.pot];id=addTx({kind:'gua',k,v,t:p.n,pid:p.id});msg=R(v)+' guardados em '+p.n}
+ if(m==='tr'){const f=sh.dir,to=f==='empresa'?'pessoal':'empresa';id=addTx({kind:'tr',k:f,v,t:'Para '+N[to]});msg=R(v)+' transferidos para '+N[to]}
+ if(m==='conf'){const d=v-s.conta;id=addTx({kind:'aj',k,v:d,t:'Ajuste de saldo'});msg='Saldo conferido. Diferença: '+R(d)}
+ if(m!=='tr')st.lastK=k;close();toast(msg,()=>delTx(id))}
 function saveProj(){const n=document.getElementById('pn').value.trim();let a=document.getElementById('pm').value.trim();const p=document.getElementById('pp').value;
  if(a.includes(','))a=a.replace(/\./g,'').replace(',','.');const meta=Math.round(parseFloat(a)*100);
  if(!n||isNaN(meta)||meta<=0||!p){toast('Preencha nome, valor e prazo.');return}
- S[sh.k].pr.push({n,meta,s:0,prazo:p});close();V();toast('Projeto criado em '+N[sh.k])}
+ addPj({n:n.slice(0,80),meta,prazo:p,k:sh.k});close();toast('Projeto criado em '+N[sh.k])}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b){if(e.target.id==='ov')close();return}
  const a=b.dataset.a,v=b.dataset.v;
  if(a==='tab'){st.tab=v;V()}
@@ -90,8 +116,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='key'){sh.cents=v==='⌫'?sh.cents.slice(0,-1):((sh.cents+v).length<=9?String(parseInt((sh.cents+v)||'0',10)):sh.cents);if(sh.cents==='0'&&sh.mode!=='conf')sh.cents='';paint()}
  if(a==='save')save();
  if(a==='saveproj')saveProj();
- if(a==='export'){const b=new Blob([localStorage.getItem(KEY)||'{}'],{type:'application/json'}),u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download='cofre-duplo-backup-'+now.toISOString().slice(0,10)+'.json';l.click();URL.revokeObjectURL(u)}
- if(a==='reset'){if(st.cr){try{localStorage.removeItem(KEY)}catch(_){}location.reload()}else{st.cr=true;V()}}
+ if(a==='auth')authDo(v);
+ if(a==='logout'&&window.Cloud)window.Cloud.signOut();
+ if(a==='export'){const bl=new Blob([JSON.stringify({tx:st.tx,pj:st.pj},null,1)],{type:'application/json'}),u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download='cofre-duplo-backup-'+now.toISOString().slice(0,10)+'.json';l.click();URL.revokeObjectURL(u)}
+ if(a==='reset'){if(st.cr){st.tx.forEach(x=>cloud(c=>c.del('tx',x.id)));st.pj.forEach(p=>cloud(c=>c.del('projetos',p.id)));st.tx=[];st.pj=[];st.cr=false;after()}else{st.cr=true;V()}}
  if(a==='undo'&&undo){undo();undo=null;document.getElementById('toast').classList.remove('on')}});
-V();
+window.addEventListener('online',V);window.addEventListener('offline',V);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+V();
