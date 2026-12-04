@@ -5,7 +5,7 @@ function boot(store={}){const els={},h={};
   localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]}},
   location:{hash:''},navigator:{onLine:true},scrollTo(){},addEventListener(){},setTimeout,clearTimeout,URL,Blob};
  ctx.window=ctx;vm.createContext(ctx);vm.runInContext(fs.readFileSync(new URL('../app.js',import.meta.url),'utf8'),ctx);
- return{app:()=>els.app.innerHTML,store,win:ctx,click:(a,v)=>h.click({target:{id:'',closest:()=>({dataset:{a,v}})}})}}
+ return{sheet:()=>els.sheet.innerHTML,app:()=>els.app.innerHTML,store,win:ctx,click:(a,v)=>h.click({target:{id:'',closest:()=>({dataset:{a,v}})}})}}
 const keys=(b,s)=>[...s].forEach(k=>b.click('key',k));
 test('começa zerado',()=>{const b=boot();assert.ok(b.app().includes('Saldo na conta'));assert.ok(b.app().includes('0,00'))});
 test('lançar saída salva e sobrevive ao recarregar',()=>{const b=boot();b.click('open','sai');keys(b,'500');b.click('save');
@@ -26,3 +26,9 @@ test('Hoje mostra os próximos 3 dias com todas as contas de cada dia',()=>{cons
  const h=run(b,'cardContas()');for(const n of ['A5','B6','C6','D15'])assert.ok(h.includes(n),n);assert.ok(!h.includes('E20'))});
 test('gastos do dia a dia aparecem por categoria no Histórico',()=>{const b=boot();b.click('open','sai');keys(b,'800');b.click('cat','Lanche');b.click('save');b.click('view','hi');
  assert.ok(b.app().includes('Para onde foi o dinheiro'));assert.ok(b.app().includes('Lanche'))});
+test('editar lançamento: valor e categoria',()=>{const b=boot();b.click('open','sai');keys(b,'500');b.click('save');const id=run(b,'st.tx[0].id');
+ b.click('tedit',id);keys(b,'0');b.click('cat','Lanche');b.click('tsave');assert.equal(run(b,'st.tx[0].v'),5000);assert.equal(run(b,'st.tx[0].t'),'Lanche');assert.equal(run(b,'S.pessoal.conta'),-5000)});
+test('categoria nova digitada fica disponível nas próximas vezes',()=>{const b=boot();b.click('open','sai');keys(b,'300');run(b,"sh.cc='Combustível'");b.click('save');assert.equal(run(b,'st.tx[0].t'),'Combustível');
+ b.click('open','sai');assert.ok(b.sheet().includes('Combustível'))});
+test('excluir lançamento com desfazer',()=>{const b=boot();b.click('open','sai');keys(b,'500');b.click('save');const id=run(b,'st.tx[0].id');
+ b.click('tedit',id);b.click('tdel');assert.equal(run(b,'st.tx.length'),0);assert.equal(run(b,'S.pessoal.conta'),0);b.click('undo');assert.equal(run(b,'st.tx.length'),1);assert.equal(run(b,'S.pessoal.conta'),-500)});

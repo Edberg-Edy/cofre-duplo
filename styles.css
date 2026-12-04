@@ -62,6 +62,7 @@ input.f{width:100%;padding:13px;border-radius:12px;border:1.5px solid var(--line
 .cb{text-align:left;font-weight:600}.mnav{display:flex;justify-content:space-between;align-items:center}
 .mnav button{font-size:28px;padding:2px 14px;color:var(--acc)}.mnav p{font-weight:600;text-transform:capitalize;color:var(--ink)!important}
 .seg input.f{margin:0}
-.dg{display:flex;justify-content:space-between;padding:10px 0 2px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}.dg b{color:var(--ink);text-transform:capitalize}.dg+.li{border-top:0}
+.dg{display:flex;justify-content:space-between;padding:10px 0 2px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}.dg b{color:var(--ink)}.dg b::first-letter{text-transform:uppercase}.dg+.li{border-top:0}
 .btn-nova{width:100%;padding:16px;border-radius:16px;font-weight:800;font-size:17px;background:var(--acc);color:var(--on);margin:0 0 14px}
 .card h2 span button{font-size:15px}
+.lb{width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-top:1px solid var(--line)}.lb:first-of-type{border-top:0}
