@@ -32,3 +32,7 @@ test('categoria nova digitada fica disponível nas próximas vezes',()=>{const b
  b.click('open','sai');assert.ok(b.sheet().includes('Combustível'))});
 test('excluir lançamento com desfazer',()=>{const b=boot();b.click('open','sai');keys(b,'500');b.click('save');const id=run(b,'st.tx[0].id');
  b.click('tedit',id);b.click('tdel');assert.equal(run(b,'st.tx.length'),0);assert.equal(run(b,'S.pessoal.conta'),0);b.click('undo');assert.equal(run(b,'st.tx.length'),1);assert.equal(run(b,'S.pessoal.conta'),-500)});
+test('editar categorias: remover uma e salvar',()=>{const b=boot();b.click('open','sai');b.click('catedit');assert.ok(b.sheet().includes('Categorias de saída'));
+ b.click('catrm','0');b.click('catsave');assert.equal(run(b,"st.cats['pessoal-sai'].length"),6);assert.ok(!b.sheet().includes('data-v="Mercado"'))});
+test('categoria digitada entra na lista salva',()=>{const b=boot();b.click('open','sai');keys(b,'300');run(b,"sh.cc='Combustível'");b.click('save');
+ assert.ok(run(b,"st.cats['pessoal-sai'].includes('Combustível')"))});

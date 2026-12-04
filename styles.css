@@ -66,3 +66,5 @@ input.f{width:100%;padding:13px;border-radius:12px;border:1.5px solid var(--line
 .btn-nova{width:100%;padding:16px;border-radius:16px;font-weight:800;font-size:17px;background:var(--acc);color:var(--on);margin:0 0 14px}
 .card h2 span button{font-size:15px}
 .lb{width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-top:1px solid var(--line)}.lb:first-of-type{border-top:0}
+.crow{display:flex;gap:8px;align-items:center;margin-bottom:8px}.crow .f{margin:0;flex:1}
+.cx{font-size:20px;width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--mute);flex:none}

@@ -16,6 +16,6 @@ else try{
  A.getRedirectResult(auth).catch(console.error);
  let un=[];
  A.onAuthStateChanged(auth,u=>{un.forEach(f=>f());un=[];
-  if(u)for(const n of ['tx','projetos','contas'])un.push(F.onSnapshot(F.collection(db,'users',u.uid,n),{includeMetadataChanges:true},s=>window.onRemote&&window.onRemote(n,s.docs.map(d=>({id:d.id,...d.data()})),s.metadata.hasPendingWrites)));
+  if(u)for(const n of ['tx','projetos','contas','cats'])un.push(F.onSnapshot(F.collection(db,'users',u.uid,n),{includeMetadataChanges:true},s=>window.onRemote&&window.onRemote(n,s.docs.map(d=>({id:d.id,...d.data()})),s.metadata.hasPendingWrites)));
   state({enabled:true,user:u?u.uid:null})});
 }catch(e){console.error(e);state({enabled:false,reason:'load'})}

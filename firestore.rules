@@ -30,6 +30,16 @@ service cloud.firestore {
         && d.ini is string && d.ini.size() == 7 && d.ts is int
         && (!('par' in d) || (d.par is int && d.par >= 2 && d.par <= 120));
     }
+    function catsValida(d) {
+      return d.keys().hasOnly(['k', 'kind', 'list', 'ts'])
+        && d.keys().hasAll(['k', 'kind', 'list', 'ts'])
+        && espaco(d.k) && d.kind in ['sai', 'ent']
+        && d.list is list && d.list.size() <= 40 && d.ts is int;
+    }
+    match /users/{uid}/cats/{id} {
+      allow read, delete: if dono(uid);
+      allow create, update: if dono(uid) && catsValida(request.resource.data);
+    }
     match /users/{uid}/contas/{id} {
       allow read, delete: if dono(uid);
       allow create, update: if dono(uid) && ctValida(request.resource.data);

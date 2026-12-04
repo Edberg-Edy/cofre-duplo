@@ -6,12 +6,12 @@ const mes=p=>{const[y,m]=p.split('-').map(Number);return new Date(y,m-1,1).toLoc
 const ml=p=>{const[y,m]=p.prazo.split('-').map(Number);return Math.max(1,(y-now.getFullYear())*12+(m-1-now.getMonth()))};
 const S={pessoal:{conta:0,pr:[],sai:['Mercado','Lanche','Transporte','Lazer','Saúde','Casa','Outros'],ent:['Salário','Freela','Outros']},
  empresa:{conta:0,pr:[],sai:['Fornecedores','Impostos','Marketing','Aluguel','Equipe','Outros'],ent:['Vendas','Serviços','Clientes','Outros']}};
-const st={tab:'pessoal',v:'h',lastK:null,tx:[],pj:[],user:null,cloud:null,pend:false,err:'',em:'',cr:false,ct:[],cm:0};
+const st={tab:'pessoal',v:'h',lastK:null,tx:[],pj:[],user:null,cloud:null,pend:false,err:'',em:'',cr:false,ct:[],cm:0,cats:{}};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const LS=k=>{try{return localStorage.getItem(k)}catch(_){return null}};
 const key=()=>'cofre-duplo:v2:'+(st.user||'local');
-function persist(){try{localStorage.setItem(key(),JSON.stringify({tx:st.tx,pj:st.pj,ct:st.ct}))}catch(_){}}
-function loadLocal(){let d=null;try{d=JSON.parse(LS(key())||'null')}catch(_){}st.tx=(d&&d.tx)||[];st.pj=(d&&d.pj)||[];st.ct=(d&&d.ct)||[]}
+function persist(){try{localStorage.setItem(key(),JSON.stringify({tx:st.tx,pj:st.pj,ct:st.ct,cats:st.cats}))}catch(_){}}
+function loadLocal(){let d=null;try{d=JSON.parse(LS(key())||'null')}catch(_){}st.tx=(d&&d.tx)||[];st.pj=(d&&d.pj)||[];st.ct=(d&&d.ct)||[];st.cats=(d&&d.cats)||{}}
 function recompute(){const by={};for(const k of ['pessoal','empresa']){S[k].conta=0;S[k].pr=st.pj.filter(p=>p.k===k).map(p=>({...p,s:0}));S[k].pr.forEach(p=>by[p.id]=p)}
  for(const x of st.tx){const a=S[x.k];if(!a)continue;
   if(x.kind==='ent')a.conta+=x.v;else if(x.kind==='sai')a.conta-=x.v;else if(x.kind==='aj')a.conta+=x.v;
@@ -34,7 +34,7 @@ window.cloudState=c=>{
  if(u!==st.user){st.user=u;try{u?localStorage.setItem('cofre-duplo:uid',u):localStorage.removeItem('cofre-duplo:uid')}catch(_){}loadLocal()}
  if(u)q.splice(0).forEach(f=>f(window.Cloud));
  recompute();V()};
-window.onRemote=(col,list,pend)=>{if(col==='tx'){st.tx=list.sort((a,b)=>b.ts-a.ts);st.pend=!!pend}else if(col==='contas')st.ct=list.sort((a,b)=>a.ts-b.ts);else st.pj=list.sort((a,b)=>a.ts-b.ts);recompute();persist();V()};
+window.onRemote=(col,list,pend)=>{if(col==='tx'){st.tx=list.sort((a,b)=>b.ts-a.ts);st.pend=!!pend}else if(col==='cats'){st.cats={};list.forEach(d=>{st.cats[d.id]=d.list})}else if(col==='contas')st.ct=list.sort((a,b)=>a.ts-b.ts);else st.pj=list.sort((a,b)=>a.ts-b.ts);recompute();persist();V()};
 st.user=LS('cofre-duplo:uid')||null;loadLocal();recompute();
 const dl=d=>d===dayKey(Date.now())?'hoje':d===dayKey(Date.now()-864e5)?'ontem':(d%100)+'/'+(Math.floor(d/100)%100);
 const K={sai:['−','x'],ent:['+','e'],gua:['+','g'],tr:['⇄','x']};
@@ -116,8 +116,12 @@ async function authDo(k){if(k==='google'){st.err='';try{await window.Cloud.googl
 const sh={mode:'sai',k:'pessoal',cents:'',cat:null,pot:null,dir:'empresa'};
 const cleanCat=x=>String(x||'').replace(/[<>"&]/g,'').trim().slice(0,40);
 const catSel=()=>cleanCat(sh.cc)||sh.cat;
-function cats(k,kind){const used=st.tx.filter(x=>x.k===k&&x.kind===kind&&!x.cid&&x.t&&x.t!=='Saída'&&x.t!=='Entrada').map(x=>x.t);return[...new Set([...S[k][kind],...used])]}
-const catHtml=(k,kind)=>`<p class="hint">Categoria (ajuda a ver para onde vai o dinheiro)</p><div class="chips">${cats(k,kind).map(c=>`<button class="chip" data-a="cat" data-v="${c}" aria-pressed="${sh.cat===c}">${c}</button>`).join('')}</div><input class="f" id="cc" maxlength="40" placeholder="Ou digite uma nova (ex.: Combustível)" value="${cleanCat(sh.cc)}">`;
+function learn(k,kind){const n=cleanCat(sh.cc);if(n&&!cats(k,kind).includes(n)){const list=[...cats(k,kind),n],key=k+'-'+kind;st.cats[key]=list;cloud(c=>c.put('cats',{id:key,k,kind,list,ts:Date.now()}))}}
+function capCl(){if(sh.mode!=='cats')return;sh.cl=sh.cl.map((c,i)=>{const e=document.getElementById('cl'+i);return e&&typeof e.value==='string'?e.value:c})}
+function saveCats(){const k=sh.ck,kind=sh.ckind,key=k+'-'+kind,list=[...new Set(sh.cl.map(cleanCat).filter(Boolean))].slice(0,40);
+ st.cats[key]=list;persist();cloud(c=>c.put('cats',{id:key,k,kind,list,ts:Date.now()}));sh.mode=sh.back;paint()}
+function cats(k,kind){const key=k+'-'+kind;if(st.cats[key])return st.cats[key];const used=st.tx.filter(x=>x.k===k&&x.kind===kind&&!x.cid&&x.t&&x.t!=='Saída'&&x.t!=='Entrada').map(x=>x.t);return[...new Set([...S[k][kind],...used])]}
+const catHtml=(k,kind)=>`<p class="hint">Categoria (ajuda a ver para onde vai o dinheiro)</p><div class="chips">${cats(k,kind).map(c=>`<button class="chip" data-a="cat" data-v="${c}" aria-pressed="${sh.cat===c}">${c}</button>`).join('')}</div><input class="f" id="cc" maxlength="40" placeholder="Ou digite uma nova (ex.: Combustível)" value="${cleanCat(sh.cc)}"><button class="link" data-a="catedit" style="display:block;margin:0 0 10px">Editar categorias</button>`;
 function sheet(){const m=sh.mode,k=sh.k,s=S[k],v=parseInt(sh.cents||'0',10);
  const T={ent:'Nova entrada',sai:'Nova saída',gua:'Guardar em um projeto',tr:'Transferir',conf:'Conferir saldo',proj:'Novo projeto',cta:'Conta',cnew:'Conta'}[m];
  const acc=(m==='tr'?'pessoal':k)==='empresa'?'var(--emp)':'var(--pes)';
@@ -128,6 +132,11 @@ function sheet(){const m=sh.mode,k=sh.k,s=S[k],v=parseInt(sh.cents||'0',10);
  if(m==='gua'){mid=s.pr.length?`<p class="hint">Qual projeto?</p><div class="pl">${s.pr.map((p,i)=>`<button class="chip" data-a="pot" data-v="${i}" aria-pressed="${sh.pot===i}"><b>${p.n}</b><span>${R(p.s)}</span></button>`).join('')}</div>`:'<p class="hint">Este espaço ainda não tem projetos. Crie um na tela Hoje.</p>';ok=v>0&&sh.pot!==null}
  if(m==='conf'){mid=`<p class="hint">No app está ${R(s.conta)}. Digite o valor que aparece no banco.</p>`;ok=sh.cents!==''}
  const KP=`<div class="keys">${[1,2,3,4,5,6,7,8,9,'00',0,'⌫'].map(x=>`<button data-a="key" data-v="${x}">${x}</button>`).join('')}</div>`;
+ if(m==='cats')return `<div style="--acc:${acc}"><div class="sh-top"><b>Categorias de ${sh.ckind==='sai'?'saída':'entrada'} · ${N[sh.ck]}</b><button class="x-btn" data-a="catsback" aria-label="Voltar sem salvar">✕</button></div>
+  <p class="hint">Renomear vale para os próximos lançamentos. Os antigos mantêm o nome que tinham.</p>
+  ${sh.cl.map((c,i)=>`<div class="crow"><input class="f" id="cl${i}" maxlength="40" value="${cleanCat(c)}" aria-label="Nome da categoria"><button class="cx" data-a="catrm" data-v="${i}" aria-label="Remover categoria">✕</button></div>`).join('')}
+  <div class="crow"><input class="f" id="cln" maxlength="40" placeholder="Nova categoria"><button class="cx" data-a="catadd" aria-label="Adicionar categoria" style="color:var(--acc)">＋</button></div>
+  <button class="save" data-a="catsave">Salvar categorias</button></div>`;
  if(m==='tedit'){const x=st.tx.find(t=>t.id===sh.tid);if(!x)return '';const cat=(x.kind==='sai'||x.kind==='ent')&&!x.cid,aj=x.kind==='aj';
   const lab={sai:'Saída',ent:'Entrada',gua:'Guardado',tr:'Transferência',aj:'Ajuste de saldo'}[x.kind];
   return `<div style="--acc:${acc}"><div class="sh-top"><b>${lab}${x.cid?' (conta paga)':''}</b><button class="x-btn" data-a="close" aria-label="Fechar">✕</button></div><p class="hint">${x.t} · ${N[x.k]} · ${dl(x.d)}</p>
@@ -159,8 +168,8 @@ const close=()=>document.getElementById('ov').classList.remove('on');
 let undo=null,tt;
 function toast(msg,fn){const t=document.getElementById('toast');t.innerHTML=`<span>${msg}</span>${fn?'<button data-a="undo">Desfazer</button>':''}`;t.classList.add('on');undo=fn;clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),5000)}
 function save(){const v=parseInt(sh.cents||'0',10),m=sh.mode,k=sh.k,s=S[k];let msg,id;
- if(m==='sai'){id=addTx({kind:'sai',k,v,t:catSel()||'Saída'});msg='Saída de '+R(v)+' salva'}
- if(m==='ent'){id=addTx({kind:'ent',k,v,t:catSel()||'Entrada'});msg='Entrada de '+R(v)+' salva'}
+ if(m==='sai'){learn(k,'sai');id=addTx({kind:'sai',k,v,t:catSel()||'Saída'});msg='Saída de '+R(v)+' salva'}
+ if(m==='ent'){learn(k,'ent');id=addTx({kind:'ent',k,v,t:catSel()||'Entrada'});msg='Entrada de '+R(v)+' salva'}
  if(m==='gua'){const p=s.pr[sh.pot];id=addTx({kind:'gua',k,v,t:p.n,pid:p.id});msg=R(v)+' guardados em '+p.n}
  if(m==='tr'){const f=sh.dir,to=f==='empresa'?'pessoal':'empresa';id=addTx({kind:'tr',k:f,v,t:'Para '+N[to]});msg=R(v)+' transferidos para '+N[to]}
  if(m==='conf'){const d=v-s.conta;id=addTx({kind:'aj',k,v:d,t:'Ajuste de saldo'});msg='Saldo conferido. Diferença: '+R(d)}
@@ -195,8 +204,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='csave')saveConta();
  if(a==='import')document.getElementById('imp').click();
  if(a==='tedit'){const x=st.tx.find(t=>t.id===v);if(!x)return;Object.assign(sh,{mode:'tedit',tid:v,k:x.k,cents:String(Math.abs(x.v)),cat:(x.cid||x.t==='Saída'||x.t==='Entrada')?null:x.t,cc:''});document.getElementById('ov').classList.add('on');paint()}
- if(a==='tsave'){const x=st.tx.find(t=>t.id===sh.tid),v2=parseInt(sh.cents||'0',10);if(x&&v2>0){const n={...x,v:v2};if((x.kind==='sai'||x.kind==='ent')&&!x.cid){n.t=catSel()||(x.kind==='sai'?'Saída':'Entrada');n.k=sh.k}updTx(n);close();toast('Lançamento atualizado')}}
+ if(a==='tsave'){const x=st.tx.find(t=>t.id===sh.tid),v2=parseInt(sh.cents||'0',10);if(x&&v2>0){const n={...x,v:v2};if((x.kind==='sai'||x.kind==='ent')&&!x.cid){learn(sh.k,x.kind);n.t=catSel()||(x.kind==='sai'?'Saída':'Entrada');n.k=sh.k}updTx(n);close();toast('Lançamento atualizado')}}
  if(a==='tdel'){const x=st.tx.find(t=>t.id===sh.tid);if(x){delTx(x.id);close();toast('Lançamento excluído',()=>{st.tx.push(x);st.tx.sort((p,q)=>q.ts-p.ts);after();cloud(c=>c.put('tx',x))})}}
+ if(a==='catedit'){sh.back=sh.mode;sh.ck=sh.k;sh.ckind=sh.mode==='tedit'?(st.tx.find(t=>t.id===sh.tid)||{}).kind:sh.mode;sh.cl=[...cats(sh.ck,sh.ckind)];sh.mode='cats';paint()}
+ if(a==='catrm'){capCl();sh.cl.splice(+v,1);paint()}
+ if(a==='catadd'){capCl();const e=document.getElementById('cln'),n=cleanCat(e&&e.value);if(n&&!sh.cl.includes(n))sh.cl.push(n);paint()}
+ if(a==='catsave'){capCl();const e=document.getElementById('cln'),n=cleanCat(e&&e.value);if(n)sh.cl.push(n);saveCats()}
+ if(a==='catsback'){sh.mode=sh.back;paint()}
  if(a==='auth')authDo(v);
  if(a==='logout'&&window.Cloud)window.Cloud.signOut();
  if(a==='export'){const bl=new Blob([JSON.stringify({tx:st.tx,pj:st.pj,ct:st.ct},null,1)],{type:'application/json'}),u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download='cofre-duplo-backup-'+now.toISOString().slice(0,10)+'.json';l.click();URL.revokeObjectURL(u)}
