@@ -16,3 +16,4 @@ Controle financeiro simples (Pessoal e Empresa). HTML, CSS e JS puros, PWA.
 - v0.08: Hoje mostra os proximos 3 dias de contas; + Nova conta visivel; tipos Fixa/Temporaria/Parcelada; Historico mostra para onde foi o dinheiro
 - v0.09: editar e excluir lancamentos (com desfazer), categorias novas digitadas e lembradas
 - v0.10: categorias editaveis (adicionar, renomear, remover) por espaco, para saidas e entradas
+- v0.11: versao visivel no app, botao Buscar atualizacao, sem cache velho no celular (headers e service worker)

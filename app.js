@@ -1,4 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const VER='0.11';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const mk=n=>{const d=new Date(now.getFullYear(),now.getMonth()+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
@@ -87,7 +88,8 @@ function home(){const t=tot(),L=st.tx.filter(x=>st.tab==='tudo'||x.k===st.tab).s
  <div class="sec"><button class="link" data-a="open" data-v="tr">Transferir entre Pessoal e Empresa</button></div>
  ${cardContas()}
  <section class="card"><h2>Projetos<button data-a="open" data-v="proj">+ Novo</button></h2>${pj||'<p class="note" style="padding-top:8px">Nenhum projeto ainda. Crie um para uma compra, viagem ou investimento.</p>'}</section>
- <section class="card"><h2>Últimos lançamentos</h2>${L.length?L.map(row).join(''):'<p class="note" style="padding-top:8px">Nada ainda.</p>'}</section>`}
+ <section class="card"><h2>Últimos lançamentos</h2>${L.length?L.map(row).join(''):'<p class="note" style="padding-top:8px">Nada ainda.</p>'}</section>
+ <p class="note" style="text-align:center;margin-top:6px">Cofre Duplo · versão ${VER}</p>`}
 function hist(){const L=st.tx.filter(x=>st.tab==='tudo'||x.k===st.tab);const ym=Math.floor(dayKey(Date.now())/100);let e=0,s=0,g=0;
  L.filter(x=>Math.floor(x.d/100)===ym).forEach(x=>{if(x.kind==='ent')e+=x.v;if(x.kind==='sai')s+=x.v;if(x.kind==='gua')g+=x.v});
  const days=[...new Set(L.map(x=>x.d))].sort((a,b)=>b-a);
@@ -99,7 +101,7 @@ function hist(){const L=st.tx.filter(x=>st.tab==='tudo'||x.k===st.tab);const ym=
  <section class="card"><h2>Resumo do mês</h2>${r('Entrou',e,'e')}${r('Saiu',s,'x')}${r('Guardado em projetos',g,'g')}<p class="note" style="margin-top:8px">No fim do mês, use “Conferir saldo” na tela Hoje para alinhar com o banco.</p></section>
  ${onde}
  ${days.map(d=>`<section class="card"><h2>${dl(d)}</h2>${L.filter(x=>x.d===d).map(row).join('')}</section>`).join('')}
- <section class="card"><h2>Seus dados</h2><p class="note" style="margin:6px 0 10px">${st.user?'Salvos na sua conta e neste aparelho.':'Salvos só neste aparelho.'} Faça backup de vez em quando.</p><div class="seg"><button data-a="export">Exportar backup</button><button data-a="reset">${st.cr?'Toque de novo para apagar':'Apagar tudo'}</button></div>${st.user?'<button class="link" data-a="logout">Sair da conta</button>':''}</section>`}
+ <section class="card"><h2>Seus dados</h2><p class="note" style="margin:6px 0 10px">${st.user?'Salvos na sua conta e neste aparelho.':'Salvos só neste aparelho.'} Faça backup de vez em quando.</p><div class="seg"><button data-a="export">Exportar backup</button><button data-a="reset">${st.cr?'Toque de novo para apagar':'Apagar tudo'}</button></div><button class="link" data-a="refresh" style="display:block;margin-top:8px">Buscar atualização do app</button>${st.user?'<button class="link" data-a="logout" style="display:block;margin-top:6px">Sair da conta</button>':''}<p class="note" style="margin-top:8px">Versão ${VER}</p></section>`}
 const loginHtml=()=>`<div class="hero"><p>Cofre Duplo</p><div class="big" style="font-size:44px">Entrar</div><p class="note">Sua conta guarda tudo com segurança e sincroniza entre aparelhos.</p></div>
  <section class="card"><button class="save" data-a="auth" data-v="google" style="margin-top:0;background:var(--surface);color:var(--ink);border:1.5px solid var(--line)">Entrar com Google</button><p class="hint" style="text-align:center;margin:12px 0">ou com e-mail e senha</p><input class="f" id="em" type="email" autocomplete="email" placeholder="E-mail" value="${st.em||''}"><input class="f" id="pw" type="password" autocomplete="current-password" placeholder="Senha (8 ou mais caracteres)">
  <button class="save" data-a="auth" data-v="in" style="margin-top:0">Entrar</button>
@@ -211,6 +213,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='catadd'){capCl();const e=document.getElementById('cln'),n=cleanCat(e&&e.value);if(n&&!sh.cl.includes(n))sh.cl.push(n);paint()}
  if(a==='catsave'){capCl();const e=document.getElementById('cln'),n=cleanCat(e&&e.value);if(n)sh.cl.push(n);saveCats()}
  if(a==='catsback'){sh.mode=sh.back;paint()}
+ if(a==='refresh'){toast('Atualizando…');const un=navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(r=>Promise.all(r.map(x=>x.unregister()))):Promise.resolve();
+  un.then(()=>window.caches?caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x)))):0).then(()=>location.reload())}
  if(a==='auth')authDo(v);
  if(a==='logout'&&window.Cloud)window.Cloud.signOut();
  if(a==='export'){const bl=new Blob([JSON.stringify({tx:st.tx,pj:st.pj,ct:st.ct},null,1)],{type:'application/json'}),u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download='cofre-duplo-backup-'+now.toISOString().slice(0,10)+'.json';l.click();URL.revokeObjectURL(u)}
