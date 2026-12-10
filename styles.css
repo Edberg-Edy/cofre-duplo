@@ -71,3 +71,5 @@ input.f{width:100%;padding:13px;border-radius:12px;border:1.5px solid var(--line
 body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .ov,.sheet{overscroll-behavior:contain}
 .dti{flex:1.5;min-width:0}
+.pb{width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;display:block;padding:12px 0 8px}.pb+.pb{border-top:1px solid var(--line)}
+.pcn{color:var(--gua);font-size:18px}.pb .bar{height:12px}

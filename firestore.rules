@@ -6,7 +6,7 @@ service cloud.firestore {
     function txValida(d) {
       return d.keys().hasOnly(['kind', 'k', 'v', 't', 'd', 'ts', 'pid', 'cid', 'mes'])
         && d.keys().hasAll(['kind', 'k', 'v', 't', 'd', 'ts'])
-        && d.kind in ['ent', 'sai', 'gua', 'tr', 'aj'] && espaco(d.k)
+        && d.kind in ['ent', 'sai', 'gua', 'tr', 'aj', 'ret'] && espaco(d.k)
         && d.v is int && d.t is string && d.t.size() <= 80
         && d.d is int && d.ts is int
         && (!('pid' in d) || (d.pid is string && d.pid.size() <= 40))

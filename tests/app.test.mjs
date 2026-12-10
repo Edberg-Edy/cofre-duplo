@@ -46,3 +46,11 @@ test('categorias com acento/espaço diferentes viram uma só',()=>{const b=boot(
  for(const t of ['Combust\u00edvel','Combusti\u0301vel',' combustível '])run(b,'addTx('+JSON.stringify({kind:'sai',k:'pessoal',v:1000,t})+')');
  assert.equal(run(b,"cats('pessoal','sai').filter(c=>norm(c)==='combustivel').length"),1);
  b.click('view','hi');const card=b.app().match(/Gastos do mês por categoria[\s\S]*?<\/section>/)[0];assert.equal((card.match(/<span>[Cc]ombust/g)||[]).length,1);assert.ok(card.includes('100%'))});
+const mkPj=b=>{b.click('open','conf');keys(b,'100000');b.click('save');run(b,"addPj({n:'Moto',meta:900000,prazo:mk(6),k:'pessoal'})");const id=run(b,'st.pj[0].id');run(b,`addTx({kind:'gua',k:'pessoal',v:20000,t:'Moto',pid:'${id}'})`);return id};
+test('projeto é clicável e abre a tela do projeto',()=>{const b=boot();const id=mkPj(b);assert.ok(b.app().includes('data-a="pjopen"'));b.click('pjopen',id);assert.ok(b.sheet().includes('Retirar'));assert.ok(b.sheet().includes('Excluir projeto'))});
+test('retirar: voltar ao saldo livre e gastar',()=>{const b=boot();const id=mkPj(b);
+ b.click('pjret',id);keys(b,'5000');b.click('retsave');assert.equal(run(b,'S.pessoal.pr[0].s'),15000);assert.equal(run(b,'S.pessoal.conta'),100000);
+ b.click('pjret',id);run(b,'sh.rg=true');keys(b,'1000');b.click('retsave');assert.equal(run(b,'S.pessoal.pr[0].s'),14000);assert.equal(run(b,'S.pessoal.conta'),99000);
+ b.click('pjret',id);keys(b,'999999');b.click('retsave');assert.equal(run(b,'S.pessoal.pr[0].s'),14000)});
+test('editar e excluir projeto (com confirmação)',()=>{const b=boot();const id=mkPj(b);run(b,"updPj({...st.pj[0],n:'Moto 2'})");assert.equal(run(b,'S.pessoal.pr[0].n'),'Moto 2');
+ b.click('pjopen',id);b.click('pjdel',id);assert.equal(run(b,'S.pessoal.pr.length'),1);b.click('pjdel',id);assert.equal(run(b,'S.pessoal.pr.length'),0);b.click('undo');assert.equal(run(b,'S.pessoal.pr.length'),1)});
