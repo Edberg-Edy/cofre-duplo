@@ -17,3 +17,4 @@ Controle financeiro simples (Pessoal e Empresa). HTML, CSS e JS puros, PWA.
 - v0.09: editar e excluir lancamentos (com desfazer), categorias novas digitadas e lembradas
 - v0.10: categorias editaveis (adicionar, renomear, remover) por espaco, para saidas e entradas
 - v0.11: versao visivel no app, botao Buscar atualizacao, sem cache velho no celular (headers e service worker)
+- v0.12: transferencia visivel nos dois lados, data editavel, categorias sem duplicar, card de gastos redesenhado, janela so fecha no X e trava a rolagem

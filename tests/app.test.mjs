@@ -25,7 +25,7 @@ test('Hoje mostra os próximos 3 dias com todas as contas de cada dia',()=>{cons
  [['A5',5],['B6',6],['C6',6],['D15',15],['E20',20]].forEach(([n,d])=>run(b,`addCt({n:'${n}',v:10000,dia:${d},k:'pessoal',rec:'mensal',ini:mk(1)})`));
  const h=run(b,'cardContas()');for(const n of ['A5','B6','C6','D15'])assert.ok(h.includes(n),n);assert.ok(!h.includes('E20'))});
 test('gastos do dia a dia aparecem por categoria no Histórico',()=>{const b=boot();b.click('open','sai');keys(b,'800');b.click('cat','Lanche');b.click('save');b.click('view','hi');
- assert.ok(b.app().includes('Para onde foi o dinheiro'));assert.ok(b.app().includes('Lanche'))});
+ assert.ok(b.app().includes('Gastos do mês por categoria'));assert.ok(b.app().includes('Lanche'))});
 test('editar lançamento: valor e categoria',()=>{const b=boot();b.click('open','sai');keys(b,'500');b.click('save');const id=run(b,'st.tx[0].id');
  b.click('tedit',id);keys(b,'0');b.click('cat','Lanche');b.click('tsave');assert.equal(run(b,'st.tx[0].v'),5000);assert.equal(run(b,'st.tx[0].t'),'Lanche');assert.equal(run(b,'S.pessoal.conta'),-5000)});
 test('categoria nova digitada fica disponível nas próximas vezes',()=>{const b=boot();b.click('open','sai');keys(b,'300');run(b,"sh.cc='Combustível'");b.click('save');assert.equal(run(b,'st.tx[0].t'),'Combustível');
@@ -36,3 +36,13 @@ test('editar categorias: remover uma e salvar',()=>{const b=boot();b.click('open
  b.click('catrm','0');b.click('catsave');assert.equal(run(b,"st.cats['pessoal-sai'].length"),6);assert.ok(!b.sheet().includes('data-v="Mercado"'))});
 test('categoria digitada entra na lista salva',()=>{const b=boot();b.click('open','sai');keys(b,'300');run(b,"sh.cc='Combustível'");b.click('save');
  assert.ok(run(b,"st.cats['pessoal-sai'].includes('Combustível')"))});
+test('transferência aparece nos dois lados e em Tudo',()=>{const b=boot();b.click('open','tr');keys(b,'500');b.click('save');
+ b.click('tab','pessoal');assert.ok(b.app().includes('Recebido de Empresa'));b.click('tab','empresa');assert.ok(b.app().includes('Transferência para Pessoal'));
+ b.click('tab','tudo');assert.ok(b.app().includes('Empresa → Pessoal'))});
+test('data do lançamento editável e lista ordenada pela data',()=>{const b=boot();b.click('open','sai');keys(b,'500');run(b,"sh.dt='2020-01-01'");b.click('save');
+ b.click('open','sai');keys(b,'700');b.click('save');assert.equal(run(b,'st.tx[1].d'),20200101);assert.ok(run(b,'st.tx[0].d')>20200101);
+ const id=run(b,'st.tx[1].id');b.click('tedit',id);run(b,"sh.dt='2020-02-02'");b.click('tsave');assert.equal(run(b,'st.tx.find(x=>x.id==="'+id+'").d'),20200202)});
+test('categorias com acento/espaço diferentes viram uma só',()=>{const b=boot();
+ for(const t of ['Combust\u00edvel','Combusti\u0301vel',' combustível '])run(b,'addTx('+JSON.stringify({kind:'sai',k:'pessoal',v:1000,t})+')');
+ assert.equal(run(b,"cats('pessoal','sai').filter(c=>norm(c)==='combustivel').length"),1);
+ b.click('view','hi');const card=b.app().match(/Gastos do mês por categoria[\s\S]*?<\/section>/)[0];assert.equal((card.match(/<span>[Cc]ombust/g)||[]).length,1);assert.ok(card.includes('100%'))});
