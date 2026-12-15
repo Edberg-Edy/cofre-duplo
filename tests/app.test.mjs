@@ -59,3 +59,8 @@ test('categoria fica numa janela de escolha',()=>{const b=boot();b.click('open',
  b.click('cat','Lanche');assert.ok(b.sheet().includes('Lanche')&&!b.sheet().includes('data-a="cat"'))});
 test('topo fixo e lado a lado no computador',()=>{const b=boot();assert.ok(b.app().includes('class="top"'));
  b.win.matchMedia=()=>({matches:true,addEventListener(){}});b.click('tab','tudo');assert.ok(b.app().includes('data-col="pessoal"')&&b.app().includes('data-col="empresa"'));assert.ok(b.app().includes('Total nas duas contas'))});
+test('Esc fecha a janela e volta um nível na escolha de categoria',()=>{const b=boot();b.click('open','sai');assert.equal(run(b,'ovOn'),true);
+ b.click('catpick','sai');b.key('Escape');assert.equal(run(b,'sh.mode'),'sai');assert.equal(run(b,'ovOn'),true);b.key('Escape');assert.equal(run(b,'ovOn'),false)});
+test('Contas e Histórico também ficam lado a lado em Tudo (tela larga)',()=>{const b=boot();b.win.matchMedia=()=>({matches:true,addEventListener(){}});b.click('tab','tudo');
+ b.click('view','c');assert.ok(b.app().includes('data-col="pessoal"')&&b.app().includes('data-col="empresa"')&&b.app().includes('Falta pagar'));
+ b.click('view','hi');assert.ok(b.app().includes('data-col="empresa"'));assert.equal((b.app().match(/Seus dados/g)||[]).length,1)});

@@ -21,3 +21,4 @@ Controle financeiro simples (Pessoal e Empresa). HTML, CSS e JS puros, PWA.
 - v0.13: projetos completos (tela do projeto, guardar, retirar, editar, excluir)
 - v0.14: topo fixo, Pessoal e Empresa lado a lado no computador, categoria em janela de escolha, teclado numerico no computador
 - v0.15: corrige tela preta (nome top conflitava com o navegador)
+- v0.16: janela centralizada no computador, Esc fecha a janela, Contas e Historico lado a lado

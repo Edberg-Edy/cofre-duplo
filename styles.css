@@ -83,3 +83,5 @@ body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .pick{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);margin-bottom:8px;text-align:left;font-weight:600}
 .pick span{color:var(--mute);font-weight:400}.pick b{flex:1;text-align:right;color:var(--acc)}.pick i{color:var(--mute);font-style:normal}
 @media (min-width:960px){.nav{max-width:1120px}}
+.colname{font-weight:800;font-size:16px;color:var(--acc);margin:10px 0 0}
+@media (min-width:700px){.ov{align-items:center}.sheet{border-radius:24px;max-height:88%;box-shadow:0 20px 60px rgba(0,0,0,.45)}}
