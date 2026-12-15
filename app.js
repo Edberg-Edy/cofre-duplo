@@ -1,5 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.14';
+const VER='0.15';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -107,7 +107,7 @@ const topHome=(lab)=>{const t=tot();return `<div class="tb"><p class="lbl">${lab
 function split(){const old=st.tab;const cols=['pessoal','empresa'].map(k=>{st.tab=k;return `<section class="col" data-col="${k}" style="--acc:${k==='empresa'?'var(--emp)':'var(--pes)'}"><div class="colhead">${topHome(N[k]+' · saldo na conta')}</div>${homeBody()}</section>`});st.tab=old;return `<div class="cols">${cols.join('')}</div>`}
 const wideTudo=()=>st.tab==='tudo'&&wide();
 const home=()=>wideTudo()?split():homeBody();
-function top(){let x='';if(st.v==='h')x=wideTudo()?`<div class="tstrip">Total nas duas contas <b>${R(tot().c)}</b></div>`:topHome();return `<div class="top">${tabs()}${x}</div>`}
+function topBar(){let x='';if(st.v==='h')x=wideTudo()?`<div class="tstrip">Total nas duas contas <b>${R(tot().c)}</b></div>`:topHome();return `<div class="top">${tabs()}${x}</div>`}
 function hist(){const L=st.tx.filter(inTab);const ym=Math.floor(dayKey(Date.now())/100);let e=0,s=0,g=0;
  L.filter(x=>Math.floor(x.d/100)===ym).forEach(x=>{if(x.kind==='ent')e+=x.v;if(x.kind==='sai')s+=x.v;if(x.kind==='gua')g+=x.v;if(x.kind==='ret')g-=x.v});
  const days=[...new Set(L.map(x=>x.d))].sort((a,b)=>b-a);
@@ -128,7 +128,7 @@ const loginHtml=()=>`<div class="hero"><p>Cofre Duplo</p><div class="big" style=
  <p class="note" style="margin-top:8px" role="status">${st.err||''}</p></section>`;
 function V(){document.documentElement.style.setProperty('--acc',st.tab==='empresa'?'var(--emp)':'var(--pes)');if(st.v!=='hi')st.cr=false;
  const a=document.getElementById('app');if(st.cloud==='on'&&!st.user){a.innerHTML=loginHtml();return}
- a.className=(st.v==='h'&&wideTudo())?'wide':'';a.innerHTML=top()+(st.v==='c'?contas():st.v==='hi'?hist():home())+nav();
+ a.className=(st.v==='h'&&wideTudo())?'wide':'';a.innerHTML=topBar()+(st.v==='c'?contas():st.v==='hi'?hist():home())+nav();
  const tp=document.querySelector&&document.querySelector('.top');if(tp&&tp.offsetHeight)document.documentElement.style.setProperty('--toph',tp.offsetHeight+'px')}
 const errMsg=e=>({'auth/invalid-credential':'E-mail ou senha incorretos.','auth/invalid-email':'E-mail inválido.','auth/email-already-in-use':'Este e-mail já tem conta. Use Entrar.','auth/weak-password':'Senha fraca. Use pelo menos 8 caracteres.','auth/network-request-failed':'Sem internet. Conecte-se para entrar.','auth/popup-closed-by-user':'Login cancelado.','auth/cancelled-popup-request':'Login cancelado.','auth/too-many-requests':'Muitas tentativas. Aguarde um pouco.'})[e&&e.code]||'Não foi possível concluir. Tente de novo.';
 async function authDo(k){if(k==='google'){st.err='';try{await window.Cloud.google()}catch(e){st.err=errMsg(e)}return V()}

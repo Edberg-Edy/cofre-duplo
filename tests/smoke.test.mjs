@@ -6,3 +6,5 @@ test('arquivos existem',()=>{for(const f of ARQ)assert.ok(ex(f),f)});
 test('service worker lista os arquivos do app',()=>{const s=r('sw.js');for(const f of ['index.html','app.js','sync.mjs','firebase-config.mjs'])assert.ok(s.includes(f),f)});
 test('manifest é JSON válido',()=>{assert.equal(JSON.parse(r('manifest.webmanifest')).short_name,'Cofre Duplo')});
 test('regras do Firestore protegem por dono',()=>{const s=r('firestore.rules');assert.ok(s.includes('request.auth.uid == uid'));assert.ok(!s.includes('if true'))});
+test('app.js não declara nomes reservados do navegador (ex.: top)',()=>{const s=r('app.js');
+ assert.ok(!/(^|\n)\s*(function|const|let|var)\s+(top|self|parent|window|document|location|frames|navigator|screen)\b/.test(s))});
