@@ -73,3 +73,13 @@ body.lock{position:fixed;left:0;right:0;overflow:hidden}
 .dti{flex:1.5;min-width:0}
 .pb{width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;display:block;padding:12px 0 8px}.pb+.pb{border-top:1px solid var(--line)}
 .pcn{color:var(--gua);font-size:18px}.pb .bar{height:12px}
+.top{position:sticky;top:0;z-index:6;background:var(--bg);padding:8px 0}
+.tb{padding:10px 2px 0}.lbl{color:var(--mute);font-size:14px}
+.big.sm{font-size:40px;margin:0 0 8px}.actions.sm{margin:0}.actions.sm button{padding:12px 0;font-size:16px}
+.hero2{padding:6px 2px 4px}.tstrip{padding:12px 4px 4px;color:var(--mute)}.tstrip b{color:var(--ink)}
+#app.wide{max-width:1120px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.colhead{position:sticky;top:var(--toph,64px);z-index:4;background:var(--bg);padding:4px 0 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.pick{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);margin-bottom:8px;text-align:left;font-weight:600}
+.pick span{color:var(--mute);font-weight:400}.pick b{flex:1;text-align:right;color:var(--acc)}.pick i{color:var(--mute);font-style:normal}
+@media (min-width:960px){.nav{max-width:1120px}}

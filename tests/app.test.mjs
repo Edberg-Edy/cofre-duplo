@@ -5,7 +5,7 @@ function boot(store={}){const els={},h={};
   localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]}},
   location:{hash:''},navigator:{onLine:true},scrollTo(){},addEventListener(){},setTimeout,clearTimeout,URL,Blob};
  ctx.window=ctx;vm.createContext(ctx);vm.runInContext(fs.readFileSync(new URL('../app.js',import.meta.url),'utf8'),ctx);
- return{sheet:()=>els.sheet.innerHTML,app:()=>els.app.innerHTML,store,win:ctx,click:(a,v)=>h.click({target:{id:'',closest:()=>({dataset:{a,v}})}})}}
+ return{key:k=>h.keydown({key:k,target:{tagName:'BODY'},preventDefault(){}}),sheet:()=>els.sheet.innerHTML,app:()=>els.app.innerHTML,store,win:ctx,click:(a,v)=>h.click({target:{id:'',closest:()=>({dataset:{a,v}})}})}}
 const keys=(b,s)=>[...s].forEach(k=>b.click('key',k));
 test('começa zerado',()=>{const b=boot();assert.ok(b.app().includes('Saldo na conta'));assert.ok(b.app().includes('0,00'))});
 test('lançar saída salva e sobrevive ao recarregar',()=>{const b=boot();b.click('open','sai');keys(b,'500');b.click('save');
@@ -29,11 +29,11 @@ test('gastos do dia a dia aparecem por categoria no Histórico',()=>{const b=boo
 test('editar lançamento: valor e categoria',()=>{const b=boot();b.click('open','sai');keys(b,'500');b.click('save');const id=run(b,'st.tx[0].id');
  b.click('tedit',id);keys(b,'0');b.click('cat','Lanche');b.click('tsave');assert.equal(run(b,'st.tx[0].v'),5000);assert.equal(run(b,'st.tx[0].t'),'Lanche');assert.equal(run(b,'S.pessoal.conta'),-5000)});
 test('categoria nova digitada fica disponível nas próximas vezes',()=>{const b=boot();b.click('open','sai');keys(b,'300');run(b,"sh.cc='Combustível'");b.click('save');assert.equal(run(b,'st.tx[0].t'),'Combustível');
- b.click('open','sai');assert.ok(b.sheet().includes('Combustível'))});
+ b.click('open','sai');b.click('catpick','sai');assert.ok(b.sheet().includes('Combustível'))});
 test('excluir lançamento com desfazer',()=>{const b=boot();b.click('open','sai');keys(b,'500');b.click('save');const id=run(b,'st.tx[0].id');
  b.click('tedit',id);b.click('tdel');assert.equal(run(b,'st.tx.length'),0);assert.equal(run(b,'S.pessoal.conta'),0);b.click('undo');assert.equal(run(b,'st.tx.length'),1);assert.equal(run(b,'S.pessoal.conta'),-500)});
 test('editar categorias: remover uma e salvar',()=>{const b=boot();b.click('open','sai');b.click('catedit');assert.ok(b.sheet().includes('Categorias de saída'));
- b.click('catrm','0');b.click('catsave');assert.equal(run(b,"st.cats['pessoal-sai'].length"),6);assert.ok(!b.sheet().includes('data-v="Mercado"'))});
+ b.click('catrm','0');b.click('catsave');assert.equal(run(b,"st.cats['pessoal-sai'].length"),6);b.click('catpick','sai');assert.ok(!b.sheet().includes('data-v="Mercado"'));assert.ok(b.sheet().includes('Lanche'))});
 test('categoria digitada entra na lista salva',()=>{const b=boot();b.click('open','sai');keys(b,'300');run(b,"sh.cc='Combustível'");b.click('save');
  assert.ok(run(b,"st.cats['pessoal-sai'].includes('Combustível')"))});
 test('transferência aparece nos dois lados e em Tudo',()=>{const b=boot();b.click('open','tr');keys(b,'500');b.click('save');
@@ -54,3 +54,8 @@ test('retirar: voltar ao saldo livre e gastar',()=>{const b=boot();const id=mkPj
  b.click('pjret',id);keys(b,'999999');b.click('retsave');assert.equal(run(b,'S.pessoal.pr[0].s'),14000)});
 test('editar e excluir projeto (com confirmação)',()=>{const b=boot();const id=mkPj(b);run(b,"updPj({...st.pj[0],n:'Moto 2'})");assert.equal(run(b,'S.pessoal.pr[0].n'),'Moto 2');
  b.click('pjopen',id);b.click('pjdel',id);assert.equal(run(b,'S.pessoal.pr.length'),1);b.click('pjdel',id);assert.equal(run(b,'S.pessoal.pr.length'),0);b.click('undo');assert.equal(run(b,'S.pessoal.pr.length'),1)});
+test('teclado do computador digita o valor',()=>{const b=boot();b.click('open','sai');['5','0','0'].forEach(k=>b.key(k));assert.equal(run(b,'sh.cents'),'500');b.key('Backspace');assert.equal(run(b,'sh.cents'),'50')});
+test('categoria fica numa janela de escolha',()=>{const b=boot();b.click('open','sai');assert.ok(!b.sheet().includes('data-a="cat"'));b.click('catpick','sai');assert.ok(b.sheet().includes('data-a="pickback"'));
+ b.click('cat','Lanche');assert.ok(b.sheet().includes('Lanche')&&!b.sheet().includes('data-a="cat"'))});
+test('topo fixo e lado a lado no computador',()=>{const b=boot();assert.ok(b.app().includes('class="top"'));
+ b.win.matchMedia=()=>({matches:true,addEventListener(){}});b.click('tab','tudo');assert.ok(b.app().includes('data-col="pessoal"')&&b.app().includes('data-col="empresa"'));assert.ok(b.app().includes('Total nas duas contas'))});

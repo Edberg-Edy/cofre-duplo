@@ -1,1 +1,1 @@
-{"name":"cofre-duplo","version":"0.13.0","private":true,"description":"Controle financeiro simples: Pessoal e Empresa","scripts":{"start":"npx serve .","lint":"node scripts/lint.mjs","test":"node --test"}}
+{"name":"cofre-duplo","version":"0.14.0","private":true,"description":"Controle financeiro simples: Pessoal e Empresa","scripts":{"start":"npx serve .","lint":"node scripts/lint.mjs","test":"node --test"}}
