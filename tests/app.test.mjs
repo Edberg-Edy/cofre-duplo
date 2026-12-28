@@ -16,11 +16,11 @@ test('conferir saldo e receber dados da nuvem',()=>{const b=boot();b.click('open
 test('com nuvem ativa e sem login, mostra a tela de entrada',()=>{const b=boot();b.win.cloudState({enabled:true,user:null});assert.ok(b.app().includes('Entrar com Google'));assert.ok(!b.app().includes('Saldo na conta'))});
 const run=(b,c)=>vm.runInContext(c,b.win);
 test('contas do mês descontam do saldo livre; pagar não muda o livre',()=>{const b=boot();b.click('open','conf');keys(b,'100000');b.click('save');
- run(b,"addCt({n:'Casa',v:77000,dia:5,k:'pessoal',rec:'mensal',ini:mk(0)})");assert.ok(b.app().includes('230,00'));assert.ok(b.app().includes('Contas do mês'));
+ run(b,"addCt({n:'Casa',v:77000,dia:31,k:'pessoal',rec:'mensal',ini:mk(0)})");assert.ok(b.app().includes('230,00'));assert.ok(b.app().includes('Contas do mês'));
  const id=run(b,"st.ct[0].id");run(b,`payBill('${id}',mk(0),77000)`);assert.ok(b.app().includes('230,00'));assert.equal(run(b,"S.pessoal.conta"),23000)});
-test('parcelada mostra a parcela e some depois da última',()=>{const b=boot();run(b,"addCt({n:'Celular',v:24100,dia:6,k:'pessoal',rec:'parcelada',par:12,ini:mk(-11)})");
+test('parcelada mostra a parcela e some depois da última',()=>{const b=boot();run(b,"addCt({n:'Celular',v:24100,dia:31,k:'pessoal',rec:'parcelada',par:12,ini:mk(-11)})");
  assert.equal(run(b,"bills(mk(0),['pessoal'])[0].pc"),'12/12');assert.equal(run(b,"bills(mk(1),['pessoal']).length"),0)});
-test('aba Contas abre e importar lê o arquivo',()=>{const b=boot();run(b,"importar(JSON.stringify([{n:'Pensão',v:600,dia:20,k:'pessoal',rec:'mensal'}]))");b.click('view','c');assert.ok(b.app().includes('Pensão'));assert.ok(b.app().includes('Falta pagar'))});
+test('aba Contas abre e importar lê o arquivo',()=>{const b=boot();run(b,"importar(JSON.stringify([{n:'Pensão',v:600,dia:31,k:'pessoal',rec:'mensal'}]))");b.click('view','c');assert.ok(b.app().includes('Pensão'));assert.ok(b.app().includes('Falta pagar'))});
 test('Hoje mostra os próximos 3 dias com todas as contas de cada dia',()=>{const b=boot();
  [['A5',5],['B6',6],['C6',6],['D15',15],['E20',20]].forEach(([n,d])=>run(b,`addCt({n:'${n}',v:10000,dia:${d},k:'pessoal',rec:'mensal',ini:mk(1)})`));
  const h=run(b,'cardContas()');for(const n of ['A5','B6','C6','D15'])assert.ok(h.includes(n),n);assert.ok(!h.includes('E20'))});
@@ -71,7 +71,10 @@ test('card de gastos separa cartão, contas fixas, parcelas e dia a dia',()=>{co
  for(const n of ['Cartões de crédito','Contas fixas','Parcelas e empréstimos','Contas temporárias','Gastos do dia a dia','Onde dá para economizar'])assert.ok(h.includes(n),n);
  const card=h.match(/Gastos do mês[\s\S]*?<\/section>/)[0];assert.ok(card.indexOf('Cartões de crédito')<card.indexOf('Contas fixas'));assert.ok(card.includes('Lazer'))});
 test('parcelada começando no meio: parcelas anteriores não ficam em aberto',()=>{const b=boot();
- const id=run(b,"addCt({n:'Empréstimo',v:17000,dia:4,k:'pessoal',rec:'parcelada',par:10,ini:mk(-4)})");
+ const id=run(b,"addCt({n:'Empréstimo',v:17000,dia:31,k:'pessoal',rec:'parcelada',par:10,ini:mk(-4)})");
  assert.equal(run(b,"bills(mk(-1),['pessoal']).length"),0);assert.equal(run(b,"bills(mk(0),['pessoal'])[0].pc"),'5/10');
  assert.equal(run(b,"bills(mk(5),['pessoal'])[0].pc"),'10/10');assert.equal(run(b,"bills(mk(6),['pessoal']).length"),0);
  assert.equal(run(b,"tot().a"),17000);run(b,`payBill('${id}',mk(-1),17000)`);assert.equal(run(b,"bills(mk(-1),['pessoal']).length"),1)});
+test('conta com vencimento anterior ao dia do cadastro não entra no mês do cadastro',()=>{const b=boot();const hj=new Date().getDate();
+ run(b,`addCt({n:'Hoje',v:10000,dia:${hj},k:'pessoal',rec:'mensal',ini:mk(0)})`);if(hj>1)run(b,`addCt({n:'Passada',v:10000,dia:${hj-1},k:'pessoal',rec:'mensal',ini:mk(0)})`);
+ assert.equal(run(b,"bills(mk(0),['pessoal']).map(x=>x.c.n).join()"),'Hoje');assert.equal(run(b,"bills(mk(1),['pessoal']).length"),hj>1?2:1)});

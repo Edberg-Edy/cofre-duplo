@@ -24,3 +24,4 @@ Controle financeiro simples (Pessoal e Empresa). HTML, CSS e JS puros, PWA.
 - v0.16: janela centralizada no computador, Esc fecha a janela, Contas e Historico lado a lado
 - v0.17: card de gastos do mes separado em cartoes, contas fixas, parcelas, temporarias e dia a dia
 - v0.18: parcelada que comeca no meio ignora as parcelas anteriores (so acompanha da parcela deste mes ate a ultima)
+- v0.19: regra geral "do dia atual em diante": contas com vencimento anterior ao dia do cadastro nao entram no mes do cadastro

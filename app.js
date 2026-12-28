@@ -1,5 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.18';
+const VER='0.19';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -55,7 +55,7 @@ const mdiff=(a,b)=>{const[y1,m1]=a.split('-').map(Number),[y2,m2]=b.split('-').m
 const pm=x=>{x=String(x).trim();if(x.includes(','))x=x.replace(/\./g,'').replace(',','.');return Math.round(parseFloat(x)*100)};
 function bills(ym,kk){return st.ct.filter(c=>kk.includes(c.k)).map(c=>{const d=mdiff(c.ini,ym);let ok,pc='';
   if(c.rec==='mensal')ok=d>=0;else if(c.rec==='unica')ok=d===0;else{ok=d>=0&&d<c.par;pc=(d+1)+'/'+c.par}
-  if(!ok)return null;const p=st.tx.find(x=>x.cid===c.id&&x.mes===ym);if(c.rec==='parcelada'&&!p&&ym<mOf(c.ts))return null;return{c,ym,pc,pago:p,v:p?p.v:c.v}}).filter(Boolean).sort((a,b)=>a.c.dia-b.c.dia||a.c.n.localeCompare(b.c.n))}
+  if(!ok)return null;const p=st.tx.find(x=>x.cid===c.id&&x.mes===ym);if(c.rec==='parcelada'&&!p&&ym<mOf(c.ts))return null;if(!p&&ym===mOf(c.ts)&&c.dia<new Date(c.ts).getDate())return null;return{c,ym,pc,pago:p,v:p?p.v:c.v}}).filter(Boolean).sort((a,b)=>a.c.dia-b.c.dia||a.c.n.localeCompare(b.c.n))}
 const tot=()=>{let c=0,r=0;ks().forEach(k=>{c+=S[k].conta;r+=S[k].pr.reduce((a,p)=>a+p.s,0)});const a=bills(mk(0),ks()).filter(b=>!b.pago).reduce((x,b)=>x+b.v,0);return{c,r,a,l:c-r-a}};
 function cardContas(){const B=bills(mk(0),ks()),Bn=bills(mk(1),ks()),hj=new Date().getDate();
  const hd=`<section class="card"><h2>Contas do mês<span><button data-a="copen" data-v="">+ Nova</button><button data-a="view" data-v="c" style="margin-left:14px">Ver todas</button></span></h2>`;
