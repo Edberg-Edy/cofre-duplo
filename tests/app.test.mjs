@@ -70,3 +70,8 @@ test('card de gastos separa cartão, contas fixas, parcelas e dia a dia',()=>{co
  b.click('open','sai');keys(b,'20000');b.click('cat','Lazer');b.click('save');b.click('view','hi');const h=b.app();
  for(const n of ['Cartões de crédito','Contas fixas','Parcelas e empréstimos','Contas temporárias','Gastos do dia a dia','Onde dá para economizar'])assert.ok(h.includes(n),n);
  const card=h.match(/Gastos do mês[\s\S]*?<\/section>/)[0];assert.ok(card.indexOf('Cartões de crédito')<card.indexOf('Contas fixas'));assert.ok(card.includes('Lazer'))});
+test('parcelada começando no meio: parcelas anteriores não ficam em aberto',()=>{const b=boot();
+ const id=run(b,"addCt({n:'Empréstimo',v:17000,dia:4,k:'pessoal',rec:'parcelada',par:10,ini:mk(-4)})");
+ assert.equal(run(b,"bills(mk(-1),['pessoal']).length"),0);assert.equal(run(b,"bills(mk(0),['pessoal'])[0].pc"),'5/10');
+ assert.equal(run(b,"bills(mk(5),['pessoal'])[0].pc"),'10/10');assert.equal(run(b,"bills(mk(6),['pessoal']).length"),0);
+ assert.equal(run(b,"tot().a"),17000);run(b,`payBill('${id}',mk(-1),17000)`);assert.equal(run(b,"bills(mk(-1),['pessoal']).length"),1)});

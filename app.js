@@ -1,11 +1,12 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.17';
+const VER='0.18';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dkOf=x=>Number(String(x).replace(/-/g,''));const isoOf=d=>{const t=String(d);return t.slice(0,4)+'-'+t.slice(4,6)+'-'+t.slice(6)};
 const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
 const cmp=(a,b)=>b.d-a.d||b.ts-a.ts;
+const mOf=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const mk=n=>{const d=new Date(now.getFullYear(),now.getMonth()+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const mes=p=>{const[y,m]=p.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('pt-BR',{month:'short',year:'numeric'})};
 const ml=p=>{const[y,m]=p.prazo.split('-').map(Number);return Math.max(1,(y-now.getFullYear())*12+(m-1-now.getMonth()))};
@@ -54,7 +55,7 @@ const mdiff=(a,b)=>{const[y1,m1]=a.split('-').map(Number),[y2,m2]=b.split('-').m
 const pm=x=>{x=String(x).trim();if(x.includes(','))x=x.replace(/\./g,'').replace(',','.');return Math.round(parseFloat(x)*100)};
 function bills(ym,kk){return st.ct.filter(c=>kk.includes(c.k)).map(c=>{const d=mdiff(c.ini,ym);let ok,pc='';
   if(c.rec==='mensal')ok=d>=0;else if(c.rec==='unica')ok=d===0;else{ok=d>=0&&d<c.par;pc=(d+1)+'/'+c.par}
-  if(!ok)return null;const p=st.tx.find(x=>x.cid===c.id&&x.mes===ym);return{c,ym,pc,pago:p,v:p?p.v:c.v}}).filter(Boolean).sort((a,b)=>a.c.dia-b.c.dia||a.c.n.localeCompare(b.c.n))}
+  if(!ok)return null;const p=st.tx.find(x=>x.cid===c.id&&x.mes===ym);if(c.rec==='parcelada'&&!p&&ym<mOf(c.ts))return null;return{c,ym,pc,pago:p,v:p?p.v:c.v}}).filter(Boolean).sort((a,b)=>a.c.dia-b.c.dia||a.c.n.localeCompare(b.c.n))}
 const tot=()=>{let c=0,r=0;ks().forEach(k=>{c+=S[k].conta;r+=S[k].pr.reduce((a,p)=>a+p.s,0)});const a=bills(mk(0),ks()).filter(b=>!b.pago).reduce((x,b)=>x+b.v,0);return{c,r,a,l:c-r-a}};
 function cardContas(){const B=bills(mk(0),ks()),Bn=bills(mk(1),ks()),hj=new Date().getDate();
  const hd=`<section class="card"><h2>Contas do mês<span><button data-a="copen" data-v="">+ Nova</button><button data-a="view" data-v="c" style="margin-left:14px">Ver todas</button></span></h2>`;
@@ -197,7 +198,7 @@ function sheet(){const m=sh.mode,k=sh.k,s=S[k],v=parseInt(sh.cents||'0',10);
   <p class="hint">Dia do vencimento</p><input class="f" id="cd" inputmode="numeric" value="${f.dia||''}" placeholder="1 a 31">
   <p class="hint">Tipo de conta</p><div class="seg">${[['mensal','Fixa'],['unica','Temporária'],['parcelada','Parcelada']].map(([r,l])=>`<button data-a="crec" data-v="${r}" aria-pressed="${sh.rec===r}">${l}</button>`).join('')}</div>
   <p class="hint">${{mensal:'Fixa: aparece todo mês, como aluguel, luz, água e internet.',unica:'Temporária: vale só neste mês, como um gasto único.',parcelada:'Parcelada: termina sozinha na última parcela.'}[sh.rec]}</p>
-  ${sh.rec==='parcelada'?`<p class="hint">Parcela atual e total de parcelas</p><div class="seg"><input class="f" id="cpa" inputmode="numeric" placeholder="Atual (ex.: 3)" value="${f.pa||''}"><input class="f" id="cpt" inputmode="numeric" placeholder="Total (ex.: 12)" value="${f.pt||''}"></div>`:''}
+  ${sh.rec==='parcelada'?`<p class="hint">Parcela deste mês e total de parcelas</p><div class="seg"><input class="f" id="cpa" inputmode="numeric" placeholder="Deste mês (ex.: 5)" value="${f.pa||''}"><input class="f" id="cpt" inputmode="numeric" placeholder="Total (ex.: 10)" value="${f.pt||''}"></div><p class="hint">As parcelas anteriores ficam de fora: o app acompanha a partir deste mês até a última.</p>`:''}
   <button class="save" data-a="csave">Salvar conta</button></div>`}
  if(m==='proj')return `<div style="--acc:${acc}"><div class="sh-top"><b>${T}</b><button class="x-btn" data-a="close" aria-label="Fechar">✕</button></div>${sh.pedit?'':seg}
   <p class="hint">Nome</p><input class="f" id="pn" value="${sh.pf?sh.pf.n.replace(/"/g,''):''}" placeholder="Ex.: Moto, viagem, equipamento">
