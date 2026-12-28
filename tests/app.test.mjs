@@ -25,7 +25,7 @@ test('Hoje mostra os próximos 3 dias com todas as contas de cada dia',()=>{cons
  [['A5',5],['B6',6],['C6',6],['D15',15],['E20',20]].forEach(([n,d])=>run(b,`addCt({n:'${n}',v:10000,dia:${d},k:'pessoal',rec:'mensal',ini:mk(1)})`));
  const h=run(b,'cardContas()');for(const n of ['A5','B6','C6','D15'])assert.ok(h.includes(n),n);assert.ok(!h.includes('E20'))});
 test('gastos do dia a dia aparecem por categoria no Histórico',()=>{const b=boot();b.click('open','sai');keys(b,'800');b.click('cat','Lanche');b.click('save');b.click('view','hi');
- assert.ok(b.app().includes('Gastos do mês por categoria'));assert.ok(b.app().includes('Lanche'))});
+ assert.ok(b.app().includes('Gastos do mês'));assert.ok(b.app().includes('Lanche'))});
 test('editar lançamento: valor e categoria',()=>{const b=boot();b.click('open','sai');keys(b,'500');b.click('save');const id=run(b,'st.tx[0].id');
  b.click('tedit',id);keys(b,'0');b.click('cat','Lanche');b.click('tsave');assert.equal(run(b,'st.tx[0].v'),5000);assert.equal(run(b,'st.tx[0].t'),'Lanche');assert.equal(run(b,'S.pessoal.conta'),-5000)});
 test('categoria nova digitada fica disponível nas próximas vezes',()=>{const b=boot();b.click('open','sai');keys(b,'300');run(b,"sh.cc='Combustível'");b.click('save');assert.equal(run(b,'st.tx[0].t'),'Combustível');
@@ -45,7 +45,7 @@ test('data do lançamento editável e lista ordenada pela data',()=>{const b=boo
 test('categorias com acento/espaço diferentes viram uma só',()=>{const b=boot();
  for(const t of ['Combust\u00edvel','Combusti\u0301vel',' combustível '])run(b,'addTx('+JSON.stringify({kind:'sai',k:'pessoal',v:1000,t})+')');
  assert.equal(run(b,"cats('pessoal','sai').filter(c=>norm(c)==='combustivel').length"),1);
- b.click('view','hi');const card=b.app().match(/Gastos do mês por categoria[\s\S]*?<\/section>/)[0];assert.equal((card.match(/<span>[Cc]ombust/g)||[]).length,1);assert.ok(card.includes('100%'))});
+ b.click('view','hi');const card=b.app().match(/Gastos do mês[\s\S]*?<\/section>/)[0];assert.equal((card.match(/<span>[Cc]ombust/g)||[]).length,1);assert.ok(card.includes('100%'))});
 const mkPj=b=>{b.click('open','conf');keys(b,'100000');b.click('save');run(b,"addPj({n:'Moto',meta:900000,prazo:mk(6),k:'pessoal'})");const id=run(b,'st.pj[0].id');run(b,`addTx({kind:'gua',k:'pessoal',v:20000,t:'Moto',pid:'${id}'})`);return id};
 test('projeto é clicável e abre a tela do projeto',()=>{const b=boot();const id=mkPj(b);assert.ok(b.app().includes('data-a="pjopen"'));b.click('pjopen',id);assert.ok(b.sheet().includes('Retirar'));assert.ok(b.sheet().includes('Excluir projeto'))});
 test('retirar: voltar ao saldo livre e gastar',()=>{const b=boot();const id=mkPj(b);
@@ -64,3 +64,9 @@ test('Esc fecha a janela e volta um nível na escolha de categoria',()=>{const b
 test('Contas e Histórico também ficam lado a lado em Tudo (tela larga)',()=>{const b=boot();b.win.matchMedia=()=>({matches:true,addEventListener(){}});b.click('tab','tudo');
  b.click('view','c');assert.ok(b.app().includes('data-col="pessoal"')&&b.app().includes('data-col="empresa"')&&b.app().includes('Falta pagar'));
  b.click('view','hi');assert.ok(b.app().includes('data-col="empresa"'));assert.equal((b.app().match(/Seus dados/g)||[]).length,1)});
+test('card de gastos separa cartão, contas fixas, parcelas e dia a dia',()=>{const b=boot();
+ const pay=(n,rec,extra)=>{const id=run(b,`addCt({n:'${n}',v:10000,dia:5,k:'pessoal',rec:'${rec}',ini:mk(0)${extra||''}})`);run(b,`payBill('${id}',mk(0),10000)`)};
+ pay('Cartão NuBank Físico','mensal');pay('Casa','mensal');pay('Empréstimo','parcelada',',par:10');pay('Meninas','unica');
+ b.click('open','sai');keys(b,'20000');b.click('cat','Lazer');b.click('save');b.click('view','hi');const h=b.app();
+ for(const n of ['Cartões de crédito','Contas fixas','Parcelas e empréstimos','Contas temporárias','Gastos do dia a dia','Onde dá para economizar'])assert.ok(h.includes(n),n);
+ const card=h.match(/Gastos do mês[\s\S]*?<\/section>/)[0];assert.ok(card.indexOf('Cartões de crédito')<card.indexOf('Contas fixas'));assert.ok(card.includes('Lazer'))});

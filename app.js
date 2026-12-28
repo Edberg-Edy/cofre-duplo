@@ -1,5 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.16';
+const VER='0.17';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -110,14 +110,20 @@ function colsOf(fn){const old=st.tab;const cols=['pessoal','empresa'].map(k=>{st
 const wideTudo=()=>st.tab==='tudo'&&wide();
 const home=()=>wideTudo()?split():homeBody();
 function topBar(){let x='';if(st.v==='h')x=wideTudo()?`<div class="tstrip">Total nas duas contas <b>${R(tot().c)}</b></div>`:topHome();return `<div class="top">${tabs()}${x}</div>`}
+const G={c:{k:'c',n:'Cartões de crédito'},f:{k:'f',n:'Contas fixas'},p:{k:'p',n:'Parcelas e empréstimos'},t:{k:'t',n:'Contas temporárias'},d:{k:'d',n:'Gastos do dia a dia'}};
+const grupoOf=c=>!c?G.f:norm(c.n).includes('cartao')?G.c:c.rec==='parcelada'?G.p:c.rec==='unica'?G.t:G.f;
 function hist(dc){const L=st.tx.filter(inTab);const ym=Math.floor(dayKey(Date.now())/100);let e=0,s=0,g=0;
  L.filter(x=>Math.floor(x.d/100)===ym).forEach(x=>{if(x.kind==='ent')e+=x.v;if(x.kind==='sai')s+=x.v;if(x.kind==='gua')g+=x.v;if(x.kind==='ret')g-=x.v});
  const days=[...new Set(L.map(x=>x.d))].sort((a,b)=>b-a);
  const r=(a,b,c)=>`<div class="li"><div class="t">${a}</div><div class="v ${c}">${R(b)}</div></div>`;
- const M=L.filter(x=>Math.floor(x.d/100)===ym&&x.kind==='sai'),cp=M.filter(x=>x.cid).reduce((x,y)=>x+y.v,0),cg=new Map();
- M.filter(x=>!x.cid).forEach(x=>{const lab0=x.t==='Saída'?'Sem categoria':cleanCat(x.t),key=norm(lab0),lab=cats(x.k,'sai').find(c=>norm(c)===key)||lab0,o=cg.get(key)||{n:lab,v:0};o.v+=x.v;cg.set(key,o)});
- const it=[...cg.values()];if(cp>0)it.push({n:'Contas pagas',v:cp});it.sort((a,b)=>b.v-a.v);const tg=it.reduce((x,o)=>x+o.v,0);
- const onde=`<section class="card"><h2>Gastos do mês por categoria</h2><div class="tot" style="color:var(--ink);font-size:26px">${R(tg)}</div>${it.map(o=>`<div class="pot"><div class="row"><span>${o.n}</span><span>${R(o.v)} · ${Math.round(o.v/tg*100)}%</span></div><div class="bar"><i style="width:${o.v/tg*100}%;background:var(--mute)"></i></div></div>`).join('')||'<p class="note" style="padding-top:8px">Nenhum gasto neste mês ainda.</p>'}</section>`;
+ const M=L.filter(x=>Math.floor(x.d/100)===ym&&x.kind==='sai'),gr={};
+ const put=(g,nome,v)=>{const o=gr[g.k]||(gr[g.k]={g,v:0,it:new Map()});o.v+=v;const key=norm(nome),i=o.it.get(key)||{n:nome,v:0};i.v+=v;o.it.set(key,i)};
+ M.forEach(x=>{if(x.cid){const c=st.ct.find(y=>y.id===x.cid);put(grupoOf(c),c?c.n:x.t,x.v)}else{const lab=x.t==='Saída'?'Sem categoria':cleanCat(x.t);put(G.d,cats(x.k,'sai').find(c=>norm(c)===norm(lab))||lab,x.v)}});
+ const tg=Object.values(gr).reduce((x,o)=>x+o.v,0),pc=v=>tg?Math.round(v/tg*100):0,order=['c','f','p','t','d'].filter(k=>gr[k]);
+ const stack=tg?`<div class="stack" role="img" aria-label="Divisão dos gastos por tipo">${order.map(k=>`<i style="width:${gr[k].v/tg*100}%;background:var(--g${k})"></i>`).join('')}</div>`:'';
+ const flex=gr.d?[...gr.d.it.values()].sort((x,y)=>y.v-x.v)[0]:null;
+ const grp=k=>{const o=gr[k],its=[...o.it.values()].sort((x,y)=>y.v-x.v);return `<div class="grp${k==='c'?' hl':''}" style="--gcol:var(--g${k})"><div class="gh"><span class="gdot"></span><b>${o.g.n}</b><span class="gv">${R(o.v)} · ${pc(o.v)}%</span></div>${k==='c'?'<p class="gnote">Faturas que você marcou como pagas neste mês.</p>':''}${its.map(i=>`<div class="gi"><span>${i.n}</span><span>${R(i.v)}</span></div><div class="bar sm"><i style="width:${i.v/o.v*100}%"></i></div>`).join('')}</div>`};
+ const onde=`<section class="card"><h2>Gastos do mês</h2><div class="tot" style="color:var(--ink);font-size:26px">${R(tg)}</div>${stack}${order.map(grp).join('')||'<p class="note" style="padding-top:8px">Nenhum gasto neste mês ainda.</p>'}${flex?`<p class="note ins">Onde dá para economizar: <b>${R(gr.d.v)}</b> (${pc(gr.d.v)}%) foram gastos do dia a dia. O maior é <b>${flex.n}</b>, com ${R(flex.v)}.</p>`:''}</section>`;
  return `<div class="hero"><p>${now.toLocaleDateString('pt-BR',{month:'long'})}</p></div>
  <section class="card"><h2>Resumo do mês</h2>${r('Entrou',e,'e')}${r('Saiu',s,'x')}${r('Guardado em projetos',g,'g')}<p class="note" style="margin-top:8px">No fim do mês, use “Conferir saldo” na tela Hoje para alinhar com o banco.</p></section>
  ${onde}
