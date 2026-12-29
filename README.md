@@ -34,3 +34,4 @@ Controle financeiro simples (Pessoal e Empresa). HTML, CSS e JS puros, PWA.
 - v0.26: editar lancamento completo tambem em conta paga (nome, categoria e descricao deste pagamento)
 - v0.27: lista de lancamentos sem repetir espaco e data (menos poluicao visual)
 - v0.28: nome opcional na edicao de conta paga (vazio usa a categoria)
+- v0.29: titulo da categoria aparece na lista e descricao igual ao espaco nao some

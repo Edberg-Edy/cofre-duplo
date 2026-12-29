@@ -1,5 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.28';
+const VER='0.29';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -89,10 +89,10 @@ function importar(txt){let a;try{a=JSON.parse(txt)}catch(_){toast('Arquivo invá
   const c={n:String(x.n).slice(0,80),v,dia,k,rec,ini:mk(0)};if(x.desc)c.desc=esc(x.desc).slice(0,80);if(rec==='parcelada'){const pt=parseInt(x.par,10),pa=parseInt(x.atual,10)||1;if(!(pt>=2&&pa>=1&&pa<=pt))return;c.par=pt;c.ini=mk(-(pa-1))}addCt(c);n++});toast(n+' contas importadas')}
 function trInfo(x){const to=x.k==='empresa'?'pessoal':'empresa';if(st.tab==='tudo')return{t:N[x.k]+' → '+N[to],sg:['⇄','x'],sub:'Transferência'};if(st.tab===to)return{t:'Recebido de '+N[x.k],sg:['+','e'],sub:N[to]};return{t:'Transferência para '+N[to],sg:['−','x'],sub:N[x.k]}}
 function findPj(id){return S.pessoal.pr.concat(S.empresa.pr).find(p=>p.id===id)}
-function row(x,dt){const pj=x.pid?findPj(x.pid):null,nm=pj?pj.n:x.t;let sg=x.kind==='aj'?[x.v>=0?'+':'−','x']:K[x.kind],v=x.kind==='aj'?Math.abs(x.v):x.v,t=x.kind==='gua'?'Guardado em '+nm:x.kind==='ret'?'Retirado de '+nm:x.cid&&x.cat&&norm(x.t)===norm(x.cat)?'':x.t,sub='';
+function row(x,dt){const pj=x.pid?findPj(x.pid):null,nm=pj?pj.n:x.t;let sg=x.kind==='aj'?[x.v>=0?'+':'−','x']:K[x.kind],v=x.kind==='aj'?Math.abs(x.v):x.v,t=x.kind==='gua'?'Guardado em '+nm:x.kind==='ret'?'Retirado de '+nm:x.t,sub='';
  if(x.kind==='tr'){const i=trInfo(x);sg=i.sg;t=i.t;sub=i.sub}
  else if(st.tab==='tudo')sub=N[x.k];
- const desc=x.desc&&norm(x.desc)!==norm(t)&&norm(x.desc)!==norm(N[x.k])?x.desc:'';
+ const desc=x.desc&&norm(x.desc)!==norm(t)?x.desc:'';
  const meta=[sub,dt?dl(x.d):''].filter(Boolean).join(' · ');
  return `<button class="li lb" data-a="tedit" data-v="${x.id}"><div class="t">${esc(cardName(t))}${desc?`<small>${esc(desc)}</small>`:''}${meta?`<small>${meta}</small>`:''}</div><div class="v ${sg[1]}">${sg[0]}${R(v)}</div></button>`}
 const tabs=()=>`<div class="tabs" role="group" aria-label="Espaço">${['pessoal','empresa','tudo'].map(x=>`<button data-a="tab" data-v="${x}" aria-pressed="${st.tab===x}">${x==='tudo'?'Tudo':N[x]}</button>`).join('')}</div>`;
@@ -300,7 +300,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='crec'){capCf();sh.rec=v;paint()}
  if(a==='csave')saveConta();
  if(a==='import')document.getElementById('imp').click();
- if(a==='tedit'){const x=st.tx.find(t=>t.id===v);if(!x)return;Object.assign(sh,{mode:'tedit',tid:v,k:x.k,cents:String(Math.abs(x.v)),cat:x.cat||(x.cid?catOf(x,st.ct.find(y=>y.id===x.cid)):(x.t==='Saída'||x.t==='Entrada')?null:x.t),cc:'',nm:x.t,ds:x.desc!==undefined?x.desc:((st.ct.find(y=>y.id===x.cid)||{}).desc||''),catOpen:false,dt:isoOf(x.d)});openOv();paint()}
+ if(a==='tedit'){const x=st.tx.find(t=>t.id===v);if(!x)return;Object.assign(sh,{mode:'tedit',tid:v,k:x.k,cents:String(Math.abs(x.v)),cat:x.cat||(x.cid?catOf(x,st.ct.find(y=>y.id===x.cid)):(x.t==='Saída'||x.t==='Entrada')?null:x.t),cc:'',nm:x.cid&&x.cat&&norm(x.t)===norm(x.cat)?'':x.t,ds:x.desc!==undefined?x.desc:((st.ct.find(y=>y.id===x.cid)||{}).desc||''),catOpen:false,dt:isoOf(x.d)});openOv();paint()}
  if(a==='tsave'){const x=st.tx.find(t=>t.id===sh.tid),v2=parseInt(sh.cents||'0',10);if(x&&v2>0){const n={...x,v:v2,d:dkOf(sh.dt)||x.d};if(x.kind==='sai'||x.kind==='ent'){learn(sh.k,x.kind);const ds=esc(sh.ds||'').trim().slice(0,80);if(ds)n.desc=ds;else delete n.desc;
   if(x.cid){n.cat=catSel(sh.k,x.kind)||catOf(x,st.ct.find(y=>y.id===x.cid));const nm=esc(sh.nm||'').trim().slice(0,80);n.t=nm||n.cat;}
   else{n.t=catSel(sh.k,x.kind)||(x.kind==='sai'?'Saída':'Entrada');delete n.cat;n.k=sh.k}}updTx(n);close();toast('Lançamento atualizado')}}
