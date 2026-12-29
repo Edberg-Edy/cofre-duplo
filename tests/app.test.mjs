@@ -87,3 +87,9 @@ test('fatura de conta apagada ainda cai em Cartões; empresa usa Ocorrências e 
  b.click('tab','empresa');run(b,"addTx({kind:'sai',k:'empresa',v:5000,t:'Combustível'})");assert.ok(b.app().includes('Ocorrências e desgastes'))});
 test('nova conta fixa tem atalhos e campo de descrição',()=>{const b=boot();b.click('copen','');assert.ok(b.sheet().includes('data-a="cq"'));assert.ok(b.sheet().includes('id="cdsc"'));
  b.click('cq','Casa');assert.ok(b.sheet().includes('value="Casa"'))});
+test('cartão aparece uma vez e, aberto, mostra as descrições',()=>{const b=boot();
+ for(const [d,v] of [['Freio Disco',33000],['Roda Moto',20500]]){const id=run(b,`addCt({n:'Cartão - Tia Meire',desc:'${d}',v:${v},dia:31,k:'pessoal',rec:'mensal',ini:mk(0)})`);run(b,`payBill('${id}',mk(0),${v})`)}
+ b.click('view','hi');const card=b.app().match(/Gastos do mês[\s\S]*?<\/section>/)[0];assert.equal((card.match(/Cartão - Tia Meire/g)||[]).length,1);assert.ok(card.includes('Freio Disco')&&card.includes('Roda Moto'));assert.ok(card.includes('class="sub"'))});
+test('filtro do Histórico: entradas, saídas e outros',()=>{const b=boot();run(b,"addTx({kind:'ent',k:'pessoal',v:10000,t:'Salário'})");run(b,"addTx({kind:'sai',k:'pessoal',v:2500,t:'Mercado'})");run(b,"addTx({kind:'tr',k:'pessoal',v:100,t:'Para Empresa'})");
+ b.click('view','hi');const n=()=>(b.app().match(/class="li lb"/g)||[]).length;assert.equal(n(),3);
+ b.click('hfil','ent');assert.equal(n(),1);assert.ok(b.app().includes('Total de entradas'));b.click('hfil','sai');assert.equal(n(),1);assert.ok(b.app().includes('Total de saídas'));b.click('hfil','out');assert.equal(n(),1);b.click('hfil','todos');assert.equal(n(),3)});

@@ -26,3 +26,4 @@ Controle financeiro simples (Pessoal e Empresa). HTML, CSS e JS puros, PWA.
 - v0.18: parcelada que comeca no meio ignora as parcelas anteriores (so acompanha da parcela deste mes ate a ultima)
 - v0.19: regra geral "do dia atual em diante": contas com vencimento anterior ao dia do cadastro nao entram no mes do cadastro
 - v0.20: descricao da conta, atalhos de contas fixas, grupos do card de gastos recolhidos (seta), botoes de lancamento no Historico, empresa com Ocorrencias e desgastes
+- v0.21: cartao aparece uma vez e abre as descricoes; filtro de entradas e saidas no Historico

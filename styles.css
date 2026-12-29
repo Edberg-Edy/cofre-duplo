@@ -100,3 +100,9 @@ details.grp summary::-webkit-details-marker{display:none}
 details[open] .chev{transform:rotate(-135deg);margin-bottom:-3px}
 details.grp summary b{flex:1}.gi small{display:block;color:var(--mute);font-size:12px}
 @media (prefers-reduced-motion:reduce){.chev{transition:none}}
+details.sub summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;margin-top:10px;font-size:14px}
+details.sub summary::-webkit-details-marker{display:none}
+details.sub summary span:first-child{flex:1}.sv{font-weight:700}
+details.sub .chev{width:6px;height:6px}
+.gs{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding:6px 0 0 14px}
+.fbar{margin:6px 0 10px}

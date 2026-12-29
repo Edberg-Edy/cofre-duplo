@@ -1,5 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.20';
+const VER='0.21';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -12,7 +12,7 @@ const mes=p=>{const[y,m]=p.split('-').map(Number);return new Date(y,m-1,1).toLoc
 const ml=p=>{const[y,m]=p.prazo.split('-').map(Number);return Math.max(1,(y-now.getFullYear())*12+(m-1-now.getMonth()))};
 const S={pessoal:{conta:0,pr:[],sai:['Mercado','Lanche','Transporte','Lazer','Saúde','Casa','Outros'],ent:['Salário','Freela','Outros']},
  empresa:{conta:0,pr:[],sai:['Fornecedores','Impostos','Marketing','Aluguel','Equipe','Outros'],ent:['Vendas','Serviços','Clientes','Outros']}};
-const st={tab:'pessoal',v:'h',lastK:null,tx:[],pj:[],user:null,cloud:null,pend:false,err:'',em:'',cr:false,ct:[],cm:0,cats:{},gopen:{}};
+const st={tab:'pessoal',v:'h',lastK:null,tx:[],pj:[],user:null,cloud:null,pend:false,err:'',em:'',cr:false,ct:[],cm:0,cats:{},gopen:{},hf:'todos'};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const LS=k=>{try{return localStorage.getItem(k)}catch(_){return null}};
 const key=()=>'cofre-duplo:v2:'+(st.user||'local');
@@ -114,24 +114,30 @@ function topBar(){let x='';if(st.v==='h')x=wideTudo()?`<div class="tstrip">Total
 const G={c:{k:'c',n:'Cartões de crédito'},f:{k:'f',n:'Contas fixas'},p:{k:'p',n:'Parcelas e empréstimos'},t:{k:'t',n:'Contas temporárias'},d:{k:'d',n:'Gastos do dia a dia'}};
 const grupoOf=(c,nm)=>{const n=c?c.n:nm;return norm(n).includes('cartao')?G.c:!c?G.f:c.rec==='parcelada'?G.p:c.rec==='unica'?G.t:G.f};
 const gdOf=()=>st.tab==='empresa'?{k:'d',n:'Ocorrências e desgastes'}:G.d;
+const hf=x=>st.hf==='todos'||(st.hf==='ent'&&x.kind==='ent')||(st.hf==='sai'&&x.kind==='sai')||(st.hf==='out'&&x.kind!=='ent'&&x.kind!=='sai');
 function hist(dc){const L=st.tx.filter(inTab);const ym=Math.floor(dayKey(Date.now())/100);let e=0,s=0,g=0;
  L.filter(x=>Math.floor(x.d/100)===ym).forEach(x=>{if(x.kind==='ent')e+=x.v;if(x.kind==='sai')s+=x.v;if(x.kind==='gua')g+=x.v;if(x.kind==='ret')g-=x.v});
- const days=[...new Set(L.map(x=>x.d))].sort((a,b)=>b-a);
+ const LF=L.filter(hf),days=[...new Set(LF.map(x=>x.d))].sort((a,b)=>b-a),ftot=(st.hf==='ent'||st.hf==='sai')?LF.reduce((q,x)=>q+x.v,0):null;
+ const fbar=`<div class="seg fbar" role="group" aria-label="Filtrar lançamentos">${[['todos','Todos'],['ent','Entradas'],['sai','Saídas'],['out','Outros']].map(([k,l])=>`<button data-a="hfil" data-v="${k}" aria-pressed="${st.hf===k}">${l}</button>`).join('')}</div>${ftot!==null?`<p class="note" style="margin:0 0 10px">${st.hf==='ent'?'Total de entradas':'Total de saídas'} mostradas: <b>${R(ftot)}</b></p>`:''}`;
  const r=(a,b,c)=>`<div class="li"><div class="t">${a}</div><div class="v ${c}">${R(b)}</div></div>`;
  const M=L.filter(x=>Math.floor(x.d/100)===ym&&x.kind==='sai'),gr={};
- const put=(g,nome,v,desc)=>{const o=gr[g.k]||(gr[g.k]={g,v:0,it:new Map()});o.v+=v;const key=norm(nome)+'|'+norm(desc),i=o.it.get(key)||{n:nome,d:desc||'',v:0};i.v+=v;o.it.set(key,i)};
+ const put=(g,nome,v,desc)=>{const o=gr[g.k]||(gr[g.k]={g,v:0,it:new Map()});o.v+=v;const card=g.k==='c',key=card?norm(nome):norm(nome)+'|'+norm(desc),i=o.it.get(key)||{n:nome,d:card?'':(desc||''),v:0,s:new Map()};i.v+=v;if(card){const sk=norm(desc),z=i.s.get(sk)||{d:desc||'',v:0};z.v+=v;i.s.set(sk,z)}o.it.set(key,i)};
  M.forEach(x=>{if(x.cid){const c=st.ct.find(y=>y.id===x.cid);put(grupoOf(c,x.t),c?c.n:x.t,x.v,c&&c.desc)}else{const lab=x.t==='Saída'?'Sem categoria':cleanCat(x.t);put(gdOf(),cats(x.k,'sai').find(c=>norm(c)===norm(lab))||lab,x.v)}});
  const tg=Object.values(gr).reduce((x,o)=>x+o.v,0),pc=v=>tg?Math.round(v/tg*100):0,order=['c','f','p','t','d'].filter(k=>gr[k]);
  const stack=tg?`<div class="stack" role="img" aria-label="Divisão dos gastos por tipo">${order.map(k=>`<i style="width:${gr[k].v/tg*100}%;background:var(--g${k})"></i>`).join('')}</div>`:'';
  const flex=gr.d?[...gr.d.it.values()].sort((x,y)=>y.v-x.v)[0]:null;
+ const rowOf=(i,o,gk,k)=>{const bar=`<div class="bar sm"><i style="width:${i.v/o.v*100}%"></i></div>`;
+  if(k==='c'){const sub=[...i.s.values()].filter(z=>z.d);if(!sub.length)return `<div class="gi"><span>${i.n}</span><span>${R(i.v)}</span></div>`+bar;
+   const sk=gk+'-'+norm(i.n);return `<details class="sub" data-gk="${sk}"${st.gopen[sk]?' open':''}><summary><span>${i.n}</span><span class="sv">${R(i.v)}</span><i class="chev"></i></summary>${[...i.s.values()].sort((x,y)=>y.v-x.v).map(z=>`<div class="gs"><span>${z.d?esc(z.d):'Sem descrição'}</span><span>${R(z.v)}</span></div>`).join('')}</details>`+bar}
+  return `<div class="gi"><span>${i.n}${i.d?`<small>${esc(i.d)}</small>`:''}</span><span>${R(i.v)}</span></div>`+bar};
  const grp=k=>{const o=gr[k],its=[...o.it.values()].sort((x,y)=>y.v-x.v),gk=st.tab+'-'+k;
-  return `<details class="grp${k==='c'?' hl':''}" data-gk="${gk}" style="--gcol:var(--g${k})"${st.gopen[gk]?' open':''}><summary><span class="gdot"></span><b>${o.g.n}</b><span class="gv">${R(o.v)} · ${pc(o.v)}%</span><i class="chev"></i></summary>${k==='c'?'<p class="gnote">Faturas que você marcou como pagas neste mês.</p>':''}${its.map(i=>`<div class="gi"><span>${i.n}${i.d?`<small>${esc(i.d)}</small>`:''}</span><span>${R(i.v)}</span></div><div class="bar sm"><i style="width:${i.v/o.v*100}%"></i></div>`).join('')}</details>`};
+  return `<details class="grp${k==='c'?' hl':''}" data-gk="${gk}" style="--gcol:var(--g${k})"${st.gopen[gk]?' open':''}><summary><span class="gdot"></span><b>${o.g.n}</b><span class="gv">${R(o.v)} · ${pc(o.v)}%</span><i class="chev"></i></summary>${k==='c'?'<p class="gnote">Faturas que você marcou como pagas neste mês. Toque no cartão para ver o que tem dentro.</p>':''}${its.map(i=>rowOf(i,o,gk,k)).join('')}</details>`};
  const onde=`<section class="card"><h2>Gastos do mês</h2><div class="tot" style="color:var(--ink);font-size:26px">${R(tg)}</div>${stack}${order.map(grp).join('')||'<p class="note" style="padding-top:8px">Nenhum gasto neste mês ainda.</p>'}${flex?`<p class="note ins">Onde dá para economizar: <b>${R(gr.d.v)}</b> (${pc(gr.d.v)}%) ${gr.d.g.n==='Gastos do dia a dia'?'foram gastos do dia a dia':'vieram de ocorrências e desgastes'}. O maior é <b>${flex.n}</b>, com ${R(flex.v)}.</p>`:''}<p class="note" style="margin-top:8px">Toque em um grupo para ver o que tem dentro.</p></section>`;
  return `<div class="hero"><p>${now.toLocaleDateString('pt-BR',{month:'long'})}</p></div>
  <div class="actions sm" style="margin:0 0 12px"><button class="a-ent" data-a="open" data-v="ent">+ Entrada</button><button class="a-sai" data-a="open" data-v="sai">+ Saída</button></div>
  <section class="card"><h2>Resumo do mês</h2>${r('Entrou',e,'e')}${r('Saiu',s,'x')}${r('Guardado em projetos',g,'g')}<p class="note" style="margin-top:8px">No fim do mês, use “Conferir saldo” na tela Hoje para alinhar com o banco.</p></section>
- ${onde}
- ${days.map(d=>`<section class="card"><h2>${dl(d)}</h2>${L.filter(x=>x.d===d).map(row).join('')}</section>`).join('')}
+ ${onde}${fbar}
+ ${days.map(d=>`<section class="card"><h2>${dl(d)}</h2>${LF.filter(x=>x.d===d).map(row).join('')}</section>`).join('')}
  ${dc===false?'':dataCard()}`}
 const loginHtml=()=>`<div class="hero"><p>Cofre Duplo</p><div class="big" style="font-size:44px">Entrar</div><p class="note">Sua conta guarda tudo com segurança e sincroniza entre aparelhos.</p></div>
  <section class="card"><button class="save" data-a="auth" data-v="google" style="margin-top:0;background:var(--surface);color:var(--ink);border:1.5px solid var(--line)">Entrar com Google</button><p class="hint" style="text-align:center;margin:12px 0">ou com e-mail e senha</p><input class="f" id="em" type="email" autocomplete="email" placeholder="E-mail" value="${st.em||''}"><input class="f" id="pw" type="password" autocomplete="current-password" placeholder="Senha (8 ou mais caracteres)">
@@ -278,6 +284,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='catpick'){sh.pback=sh.mode;sh.pkind=v;sh.mode='catpick';paint()}
  if(a==='pickback'){sh.mode=sh.pback||'sai';paint()}
  if(a==='cq'){capCf();sh.cf.n=v;paint()}
+ if(a==='hfil'){st.hf=v;V()}
  if(a==='auth')authDo(v);
  if(a==='logout'&&window.Cloud)window.Cloud.signOut();
  if(a==='export'){const bl=new Blob([JSON.stringify({tx:st.tx,pj:st.pj,ct:st.ct},null,1)],{type:'application/json'}),u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download='cofre-duplo-backup-'+now.toISOString().slice(0,10)+'.json';l.click();URL.revokeObjectURL(u)}
