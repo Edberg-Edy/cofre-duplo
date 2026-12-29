@@ -1,5 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.39';
+const VER='0.40';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -189,7 +189,7 @@ const loginHtml=()=>`<div class="hero"><p>Cofre Duplo</p><div class="big" style=
 function V(){document.documentElement.style.setProperty('--acc',st.tab==='empresa'?'var(--emp)':'var(--pes)');if(st.v!=='hi'){st.cr=false;st.rr=false}
  const a=document.getElementById('app');if(st.cloud==='on'&&!st.user){a.innerHTML=loginHtml();return}
  a.className=wideTudo()?'wide':'';a.innerHTML=topBar()+(st.v==='c'?(wideTudo()?colsOf(contas):contas()):st.v==='hi'?(wideTudo()?colsOf(()=>hist(false))+fechamento():hist()):st.v==='conta'?contaHtml():home())+nav();
- if(!LS('cofre-duplo:onb')&&!st.onbShown){st.onbShown=true;sh.mode='onb';openOv();paint()}
+ if(!LS('cofre-duplo:onb')&&!st.onbShown){st.onbShown=true;sh.mode='onb';sh.onb=0;openOv();paint()}
  const tp=document.querySelector&&document.querySelector('.top');if(tp&&tp.offsetHeight)document.documentElement.style.setProperty('--toph',tp.offsetHeight+'px')}
 const errMsg=e=>({'auth/invalid-credential':'E-mail ou senha incorretos.','auth/invalid-email':'E-mail inválido.','auth/email-already-in-use':'Este e-mail já tem conta. Use Entrar.','auth/weak-password':'Senha fraca. Use pelo menos 8 caracteres.','auth/network-request-failed':'Sem internet. Conecte-se para entrar.','auth/popup-closed-by-user':'Login cancelado.','auth/cancelled-popup-request':'Login cancelado.','auth/too-many-requests':'Muitas tentativas. Aguarde um pouco.'})[e&&e.code]||'Não foi possível concluir. Tente de novo.';
 async function authDo(k){if(k==='google'){st.err='';try{await window.Cloud.google()}catch(e){st.err=errMsg(e)}return V()}
@@ -211,7 +211,11 @@ const catHtml=(k,kind)=>`<p class="hint">Toque para escolher</p><div class="chip
 const quick=k=>k==='empresa'?['DAS-MEI']:['Casa','Faculdade','Internet','Luz','Água','Celular','Pensão'];
 const dateHtml=()=>`<div class="seg" style="margin-top:2px"><button data-a="dt" data-v="0" aria-pressed="${sh.dt===iso(0)}">Hoje</button><button data-a="dt" data-v="-1" aria-pressed="${sh.dt===iso(-1)}">Ontem</button><input class="f dti" type="date" id="dti" value="${sh.dt||iso()}" aria-label="Data do lançamento"></div>`;
 function sheet(){const m=sh.mode,k=sh.k,s=S[k],v=parseInt(sh.cents||'0',10);
- if(m==='onb')return `<h3>Bem-vindo ao Cofre Duplo</h3><p class="hint"><b>Pessoal</b> é o seu dinheiro. <b>Empresa</b> é o dinheiro do seu trabalho. Separados, você para de se perder.</p><p class="hint">Lance cada entrada e saída onde o dinheiro realmente caiu, igual ao banco. Quando transferir de uma conta para a outra, lance a transferência aqui também.</p><p class="hint">No fim do mês, o fechamento soma os dois lados por categoria: quanto cada aplicativo te pagou e onde foi o dinheiro.</p><button class="ok" data-a="onbok">Começar</button>`;
+ if(m==='onb'){const P=[['Dois cofres, um app','<b>Pessoal</b> é o seu dinheiro. <b>Empresa</b> é o dinheiro do seu trabalho. Separados, você para de se perder.'],
+   ['Lance onde o dinheiro caiu','Igual ao banco: caiu na conta pessoal, lança no Pessoal. Caiu na PJ, lança na Empresa. Sem duplicar.'],
+   ['Transferiu? Lance também','Quando passar dinheiro de uma conta para a outra, lance a transferência aqui. Ela não conta como entrada nem saída.'],
+   ['O fechamento que ninguém mostra','No Histórico, aba Tudo: quanto cada aplicativo te pagou e onde foi o dinheiro, somando Pessoal + Empresa por categoria.']];
+  const i=Math.min(sh.onb||0,3);return `<p class="hint">${i+1} de 4</p><h3>${P[i][0]}</h3><p class="hint">${P[i][1]}</p><div class="seg"><button data-a="onbok">${i<3?'Pular':'Fechar'}</button><button class="ok" data-a="onbnext">${i<3?'Próximo':'Começar'}</button></div>`}
  if(m==='priv')return `<h3>Sobre e privacidade</h3><p class="hint">O Cofre Duplo separa seu dinheiro Pessoal do dinheiro da Empresa. Seus lançamentos ficam neste aparelho e, se você entrar com uma conta, também no Firebase (Google), só acessíveis por você.</p><p class="hint">Não vendemos nem compartilhamos seus dados. Você pode exportar um backup, apagar tudo ou excluir a conta a qualquer momento em Histórico → Seus dados.</p><p class="hint">Versão ${VER} · Feito para quem é MEI ou autônomo e mistura PF e PJ.</p><button class="ok" data-a="close">Entendi</button>`;
  const T={ent:'Nova entrada',sai:'Nova saída',gua:'Guardar em um projeto',tr:'Transferir',conf:'Conferir saldo',proj:sh.pedit?'Editar projeto':'Novo projeto',cta:'Conta',cnew:'Conta'}[m];
  const acc=(m==='tr'?'pessoal':k)==='empresa'?'var(--emp)':'var(--pes)';
@@ -339,7 +343,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='auth')authDo(v);
  if(a==='logout'&&window.Cloud)window.Cloud.signOut();
  if(a==='priv'){sh.mode='priv';openOv();paint()}
- if(a==='onb'){sh.mode='onb';openOv();paint()}
+ if(a==='onb'){sh.mode='onb';sh.onb=0;openOv();paint()}
+ if(a==='onbnext'){if((sh.onb||0)>=3){try{localStorage.setItem('cofre-duplo:onb','1')}catch(_){}close()}else{sh.onb=(sh.onb||0)+1;paint()}}
  if(a==='onbok'){try{localStorage.setItem('cofre-duplo:onb','1')}catch(_){}close()}
  if(a==='delacc'){if(!st.da){st.da=true;V();return}st.da=false;
   if(window.Cloud&&window.Cloud.deleteAccount)window.Cloud.deleteAccount().then(()=>toast('Conta excluída. Obrigado por usar o Cofre Duplo.')).catch(()=>toast('Por segurança, saia e entre de novo na conta, depois exclua.'))}
