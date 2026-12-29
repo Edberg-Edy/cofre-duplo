@@ -152,3 +152,10 @@ test('editar conta paga: nome, categoria e descrição movem na árvore',()=>{co
  b.click('view','hi');const h=b.app();
  assert.ok(h.includes('<b>Empréstimo</b>'));assert.ok(h.includes('acerto do mês'));
  assert.ok(!h.includes('<b>Cartão</b>'))});
+test('lista sem repetir espaço e data',()=>{const b=boot();
+ run(b,"addTx({kind:'sai',k:'pessoal',v:47332,t:'Pessoal',desc:'Lazer',d:dayKey(Date.now())})");
+ run(b,"addTx({kind:'sai',k:'pessoal',v:145181,t:'Empréstimo',desc:'Pessoal',d:dayKey(Date.now())})");
+ b.click('view','hi');const h=b.app();
+ assert.ok(h.includes('<small>Lazer</small>'));
+ assert.ok(!h.includes('<small>Pessoal</small>'));
+ assert.ok(!h.includes('Pessoal · '))});
