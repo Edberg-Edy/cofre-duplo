@@ -1,5 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.32';
+const VER='0.33';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -12,7 +12,7 @@ const mk=n=>{const d=new Date(now.getFullYear(),now.getMonth()+n,1);return d.get
 const mes=p=>{const[y,m]=p.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('pt-BR',{month:'short',year:'numeric'})};
 const ml=p=>{const[y,m]=p.prazo.split('-').map(Number);return Math.max(1,(y-now.getFullYear())*12+(m-1-now.getMonth()))};
 const S={pessoal:{conta:0,pr:[],sai:['Cartão','Casa','Contas','Empréstimo','Meninas','Pessoal'],ent:['Freela','Outros','Salário']},
- empresa:{conta:0,pr:[],sai:['Moto','Pessoal'],ent:['Clientes','Outros','Serviços','Vendas']}};
+ empresa:{conta:0,pr:[],sai:['Moto','Pessoal'],ent:['99 Food','Keeta','Outros','Particular','Uber']}};
 const st={tab:'pessoal',v:'h',lastK:null,tx:[],pj:[],user:null,cloud:null,pend:false,err:'',em:'',cr:false,ct:[],cm:0,cats:{},gopen:{},hf:'todos',syncErr:0,rr:false,hm:0,hq:'',gv:'cat'};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const LS=k=>{try{return localStorage.getItem(k)}catch(_){return null}};
@@ -213,7 +213,8 @@ function sheet(){const m=sh.mode,k=sh.k,s=S[k],v=parseInt(sh.cents||'0',10);
  const seg=m==='tr'?`<div class="seg"><button data-a="dir" data-v="empresa" aria-pressed="${sh.dir==='empresa'}">Empresa → Pessoal</button><button data-a="dir" data-v="pessoal" aria-pressed="${sh.dir==='pessoal'}">Pessoal → Empresa</button></div><p class="hint">Não conta como entrada nem saída.</p>`
   :`<div class="seg">${['pessoal','empresa'].map(x=>`<button data-a="space" data-v="${x}" aria-pressed="${k===x}">${N[x]}</button>`).join('')}</div>`;
  let mid='',ok=v>0;
- if(m==='sai')mid=catRow(k,m)+descHtml();if(m==='ent')mid=catHtml(k,'ent')+descHtml();
+ if(m==='sai')mid=catRow(k,m)+descHtml();
+ if(m==='ent')mid=catHtml(k,'ent')+(k==='empresa'?`<p class="hint">Caiu em qual conta?</p><div class="seg"><button data-a="caiu" data-v="pessoal" aria-pressed="${sh.caiu!=='empresa'}">Conta pessoal</button><button data-a="caiu" data-v="empresa" aria-pressed="${sh.caiu==='empresa'}">Conta PJ</button></div><p class="hint">A receita conta uma vez só, na Empresa. Se caiu no pessoal, o app já registra a transferência.</p>`:'')+descHtml();
  if(m==='gua'){mid=s.pr.length?`<p class="hint">Qual projeto?</p><div class="pl">${s.pr.map((p,i)=>`<button class="chip" data-a="pot" data-v="${i}" aria-pressed="${sh.pot===i}"><b>${esc(p.n)}</b><span>${R(p.s)}</span></button>`).join('')}</div>`:'<p class="hint">Este espaço ainda não tem projetos. Crie um na tela Hoje.</p>';ok=v>0&&sh.pot!==null}
  if(m==='conf'){mid=`<p class="hint">No app está ${R(s.conta)}. Digite o valor que aparece no banco.</p>`;ok=sh.cents!==''}
  const KP=`<div class="keys">${[1,2,3,4,5,6,7,8,9,'00',0,'⌫'].map(x=>`<button data-a="key" data-v="${x}">${x}</button>`).join('')}</div>`;
@@ -269,7 +270,9 @@ let undo=null,tt;
 function toast(msg,fn){const t=document.getElementById('toast');t.innerHTML=`<span>${esc(msg)}</span>${fn?'<button data-a="undo">Desfazer</button>':''}`;t.classList.add('on');undo=fn;clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),5000)}
 function save(){const v=parseInt(sh.cents||'0',10),m=sh.mode,k=sh.k,s=S[k],ds=esc(sh.ds||'').trim().slice(0,80);let msg,id;
  if(m==='sai'){learn(k,'sai');id=addTx({kind:'sai',k,v,t:catSel(k,'sai')||'Saída',d:dkOf(sh.dt),...(ds?{desc:ds}:{})});msg='Saída de '+R(v)+' salva'}
- if(m==='ent'){learn(k,'ent');id=addTx({kind:'ent',k,v,t:catSel(k,'ent')||'Entrada',d:dkOf(sh.dt),...(ds?{desc:ds}:{})});msg='Entrada de '+R(v)+' salva'}
+ if(m==='ent'){learn(k,'ent');const origem=catSel(k,'ent')||'Entrada';id=addTx({kind:'ent',k,v,t:origem,d:dkOf(sh.dt),...(ds?{desc:ds}:{})});
+  if(k==='empresa'&&sh.caiu!=='empresa')addTx({kind:'tr',k:'empresa',v,t:'Para Pessoal',desc:'Caiu na conta pessoal · '+origem,d:dkOf(sh.dt)});
+  msg='Entrada de '+R(v)+' salva'}
  if(m==='gua'){const p=s.pr[sh.pot];id=addTx({kind:'gua',k,v,t:p.n,pid:p.id,d:dkOf(sh.dt)});msg=R(v)+' guardados em '+p.n}
  if(m==='tr'){const f=sh.dir,to=f==='empresa'?'pessoal':'empresa';id=addTx({kind:'tr',k:f,v,t:'Para '+N[to],d:dkOf(sh.dt)});msg=R(v)+' transferidos para '+N[to]}
  if(m==='conf'){const d=v-s.conta;id=addTx({kind:'aj',k,v:d,t:'Ajuste de saldo'});msg='Saldo conferido. Diferença: '+R(d)}
@@ -286,6 +289,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='close')close();
  if(a==='space'){capCf();sh.k=v;sh.cat=null;sh.pot=null;sh.catOpen=false;paint()}
  if(a==='dir'){sh.dir=v;paint()}
+ if(a==='caiu'){sh.caiu=v;paint()}
  if(a==='cat'){sh.cat=sh.cat===v?null:v;sh.cc='';sh.catOpen=false;paint()}
  if(a==='pot'){sh.pot=+v;paint()}
  if(a==='key')press(v);
