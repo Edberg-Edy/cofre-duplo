@@ -1,5 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.42';
+const VER='0.43';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -93,8 +93,8 @@ function row(x,dt){const pj=x.pid?findPj(x.pid):null,nm=pj?pj.n:x.t;let sg=x.kin
  if(x.kind==='tr'){const i=trInfo(x);sg=i.sg;t=i.t;sub=i.sub}
  else if(st.tab==='tudo')sub=N[x.k];
  const desc=x.desc&&norm(x.desc)!==norm(t)?x.desc:'';
- const meta=[sub,dt?dl(x.d):''].filter(Boolean).join(' · ');
- return `<button class="li lb" data-a="tedit" data-v="${x.id}"><div class="t">${esc(cardName(t))}${desc?`<small>${esc(desc)}</small>`:''}${meta?`<small>${meta}</small>`:''}</div><div class="v ${sg[1]}">${sg[0]}${R(v)}</div></button>`}
+ const meta=[desc,sub,dt?dl(x.d):''].filter(Boolean).join(' · ');
+ return `<button class="li lb" data-a="tedit" data-v="${x.id}"><div class="t">${esc(cardName(t))}${meta?`<small>${esc(meta)}</small>`:''}</div><div class="v ${sg[1]}">${sg[0]}${R(v)}</div></button>`}
 const tabs=()=>`<div class="tabs" role="group" aria-label="Espaço">${['pessoal','empresa','tudo'].map(x=>`<button data-a="tab" data-v="${x}" aria-pressed="${st.tab===x}">${x==='tudo'?'Tudo':N[x]}</button>`).join('')}</div>`;
 const nav=()=>`<nav class="nav">${[['h','Hoje'],['c','Contas'],['hi','Histórico'],['conta','Conta']].map(x=>`<button data-a="view" data-v="${x[0]}" aria-pressed="${st.v===x[0]}">${x[1]}</button>`).join('')}</nav>`;
 const stat=()=>st.syncErr?st.syncErr+' item(ns) não subiram para a nuvem. Toque em Tentar de novo em Seus dados (Histórico).':st.cloud!=='on'||!st.user?'':!navigator.onLine?'Sem internet. O que você lançar fica salvo e sobe sozinho quando voltar.':st.pend?'Enviando…':'Tudo sincronizado ✓';
