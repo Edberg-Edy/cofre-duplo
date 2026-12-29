@@ -50,7 +50,7 @@ test('data do lançamento editável e lista ordenada pela data',()=>{const b=boo
 test('categorias com acento/espaço diferentes viram uma só',()=>{const b=boot();
  for(const t of ['Combust\u00edvel','Combusti\u0301vel',' combustível '])run(b,'addTx('+JSON.stringify({kind:'sai',k:'pessoal',v:1000,t})+')');
  assert.equal(run(b,"cats('pessoal','sai').filter(c=>norm(c)==='combustivel').length"),0);
- b.click('view','hi');const card=b.app().match(/Gastos do mês[\s\S]*?<\/section>/)[0];assert.equal((card.match(/<span>[Cc]ombust/g)||[]).length,1);assert.ok(card.includes('100%'))});
+ b.click('view','hi');b.click('gv','tipo');const card=b.app().match(/Gastos do mês[\s\S]*?<\/section>/)[0];assert.equal((card.match(/<span>[Cc]ombust/g)||[]).length,1);assert.ok(card.includes('100%'))});
 const mkPj=b=>{b.click('open','conf');keys(b,'100000');b.click('save');run(b,"addPj({n:'Moto',meta:900000,prazo:mk(6),k:'pessoal'})");const id=run(b,'st.pj[0].id');run(b,`addTx({kind:'gua',k:'pessoal',v:20000,t:'Moto',pid:'${id}'})`);return id};
 test('projeto é clicável e abre a tela do projeto',()=>{const b=boot();const id=mkPj(b);assert.ok(b.app().includes('data-a="pjopen"'));b.click('pjopen',id);assert.ok(b.sheet().includes('Retirar'));assert.ok(b.sheet().includes('Excluir projeto'))});
 test('retirar: voltar ao saldo livre e gastar',()=>{const b=boot();const id=mkPj(b);
@@ -72,7 +72,7 @@ test('Contas e Histórico também ficam lado a lado em Tudo (tela larga)',()=>{c
 test('card de gastos separa cartão, contas fixas, parcelas e dia a dia',()=>{const b=boot();
  const pay=(n,rec,extra)=>{const id=run(b,`addCt({n:'${n}',v:10000,dia:5,k:'pessoal',rec:'${rec}',ini:mk(0)${extra||''}})`);run(b,`payBill('${id}',mk(0),10000)`)};
  pay('Cartão NuBank Físico','mensal');pay('Casa','mensal');pay('Empréstimo','parcelada',',par:10');pay('Meninas','unica');
- b.click('open','sai');keys(b,'20000');b.click('cat','Lazer');b.click('save');b.click('view','hi');const h=b.app();
+ b.click('open','sai');keys(b,'20000');b.click('cat','Lazer');b.click('save');b.click('view','hi');b.click('gv','tipo');const h=b.app();
  for(const n of ['Cartões de crédito','Contas fixas','Parcelas e empréstimos','Contas temporárias','Gastos do dia a dia','Onde dá para economizar'])assert.ok(h.includes(n),n);
  const card=h.match(/Gastos do mês[\s\S]*?<\/section>/)[0];assert.ok(card.indexOf('Cartões de crédito')<card.indexOf('Contas fixas'));assert.ok(card.includes('Lazer'))});
 test('parcelada começando no meio: parcelas anteriores não ficam em aberto',()=>{const b=boot();
@@ -88,13 +88,13 @@ test('descrição da conta aparece na lista e, aberta, no card de cartões',()=>
  b.click('view','c');assert.ok(b.app().includes('power bank'));run(b,`payBill('${id}',mk(0),30000)`);b.click('view','hi');
  const h=b.app();assert.ok(h.includes('<details'));assert.ok(h.includes('power bank'));assert.ok(/data-a="open" data-v="sai"/.test(h))});
 test('fatura de conta apagada ainda cai em Cartões; empresa usa Ocorrências e desgastes',()=>{const b=boot();
- run(b,"addTx({kind:'sai',k:'pessoal',v:5000,t:'Cartão Tia Meire',cid:'x1',mes:mk(0)})");b.click('view','hi');assert.ok(b.app().includes('Cartões de crédito'));assert.ok(!b.app().includes('Contas fixas'));
+ run(b,"addTx({kind:'sai',k:'pessoal',v:5000,t:'Cartão Tia Meire',cid:'x1',mes:mk(0)})");b.click('view','hi');b.click('gv','tipo');assert.ok(b.app().includes('Cartões de crédito'));assert.ok(!b.app().includes('Contas fixas'));
  b.click('tab','empresa');run(b,"addTx({kind:'sai',k:'empresa',v:5000,t:'Combustível'})");assert.ok(b.app().includes('Ocorrências e desgastes'))});
 test('nova conta fixa tem atalhos e campo de descrição',()=>{const b=boot();b.click('copen','');assert.ok(b.sheet().includes('data-a="cq"'));assert.ok(b.sheet().includes('id="cdsc"'));
  b.click('cq','Casa');assert.ok(b.sheet().includes('value="Casa"'))});
 test('cartão aparece uma vez e, aberto, mostra as descrições',()=>{const b=boot();
  for(const [d,v] of [['Freio Disco',33000],['Roda Moto',20500]]){const id=run(b,`addCt({n:'Cartão - Tia Meire',desc:'${d}',v:${v},dia:31,k:'pessoal',rec:'mensal',ini:mk(0)})`);run(b,`payBill('${id}',mk(0),${v})`)}
- b.click('view','hi');const card=b.app().match(/Gastos do mês[\s\S]*?<\/section>/)[0];assert.equal((card.match(/Cartão - Tia Meire/g)||[]).length,1);assert.ok(card.includes('Freio Disco')&&card.includes('Roda Moto'));assert.ok(card.includes('class="sub"'))});
+ b.click('view','hi');b.click('gv','tipo');const card=b.app().match(/Gastos do mês[\s\S]*?<\/section>/)[0];assert.equal((card.match(/Cartão - Tia Meire/g)||[]).length,1);assert.ok(card.includes('Freio Disco')&&card.includes('Roda Moto'));assert.ok(card.includes('class="sub"'))});
 test('filtro do Histórico: entradas, saídas e outros',()=>{const b=boot();run(b,"addTx({kind:'ent',k:'pessoal',v:10000,t:'Salário'})");run(b,"addTx({kind:'sai',k:'pessoal',v:2500,t:'Mercado'})");run(b,"addTx({kind:'tr',k:'pessoal',v:100,t:'Para Empresa'})");
  b.click('view','hi');const n=()=>(b.app().match(/class="li lb"/g)||[]).length;assert.equal(n(),3);
  b.click('hfil','ent');assert.equal(n(),1);assert.ok(b.app().includes('Total de entradas'));b.click('hfil','sai');assert.equal(n(),1);assert.ok(b.app().includes('Total de saídas'));b.click('hfil','out');assert.equal(n(),1);b.click('hfil','todos');assert.equal(n(),3)});
@@ -129,3 +129,14 @@ test('Histórico por mês, busca e fechamento PF x PJ',()=>{const b=boot();
  run(b,"st.hq='freio'");b.click('hfil','todos');assert.ok(b.app().includes('<small>freio</small>'));
  run(b,"st.hq='';st.hm=-83");b.click('hfil','todos');
  assert.ok(b.app().includes('<small>mercado</small>'));assert.ok(!b.app().includes('<small>freio</small>'))});
+test('árvore por categoria junta conta paga e dia a dia',()=>{const b=boot();
+ const id=run(b,"addCt({n:'Empréstimo - Nu Físico',v:16509,dia:5,k:'pessoal',rec:'parcelada',par:10,ini:mk(0)})");
+ run(b,`payBill('${id}',mk(0),16509)`);
+ run(b,"addTx({kind:'sai',k:'pessoal',v:145181,t:'Empréstimo',desc:'parcela única',d:dayKey(Date.now())})");
+ run(b,"addTx({kind:'sai',k:'pessoal',v:94831,t:'Casa',desc:'mercado',d:dayKey(Date.now())})");
+ b.click('view','hi');const h=b.app();
+ assert.ok(h.includes('Por categoria'));assert.ok(h.includes('<b>Empréstimo</b>'));
+ assert.ok(h.includes('1.616,90'));assert.ok(h.includes('parcela única'));
+ assert.ok(h.includes('<b>Casa</b>'));assert.ok(h.includes('mercado'));
+ b.click('gv','tipo');assert.ok(b.app().includes('Parcelas e empréstimos'));
+ assert.ok(b.app().includes('Gastos do dia a dia'))});

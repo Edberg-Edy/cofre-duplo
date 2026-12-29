@@ -30,3 +30,4 @@ Controle financeiro simples (Pessoal e Empresa). HTML, CSS e JS puros, PWA.
 - v0.22: categorias de saida fixas (Pessoal: Contas, Pessoal, Casa, Meninas, Cartao, Emprestimo; Empresa: Moto, Pessoal), recolhidas para clicar e escolher, editaveis as suas, com descricao no lancamento (ex.: Casa > mercado)
 - v0.23: backup completo com categorias e restaurar backup, apagar tudo apaga categorias, erro de sincronizacao visivel com tentar de novo, categorias em ordem alfabetica (entrada aberta), cartao padronizado com traco e nomes escapados
 - v0.24: Historico por mes com busca, fechamento do mes Pessoal x Empresa e traco do cartao padronizado
+- v0.25: gastos do mes em arvore por categoria fixa (conta paga + dia a dia juntos), com visao por tipo mantida
