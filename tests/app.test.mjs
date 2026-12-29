@@ -78,3 +78,12 @@ test('parcelada começando no meio: parcelas anteriores não ficam em aberto',()
 test('conta com vencimento anterior ao dia do cadastro não entra no mês do cadastro',()=>{const b=boot();const hj=new Date().getDate();
  run(b,`addCt({n:'Hoje',v:10000,dia:${hj},k:'pessoal',rec:'mensal',ini:mk(0)})`);if(hj>1)run(b,`addCt({n:'Passada',v:10000,dia:${hj-1},k:'pessoal',rec:'mensal',ini:mk(0)})`);
  assert.equal(run(b,"bills(mk(0),['pessoal']).map(x=>x.c.n).join()"),'Hoje');assert.equal(run(b,"bills(mk(1),['pessoal']).length"),hj>1?2:1)});
+test('descrição da conta aparece na lista e, aberta, no card de cartões',()=>{const b=boot();
+ const id=run(b,"addCt({n:'Cartão Mercado Livre',desc:'power bank',v:30000,dia:31,k:'pessoal',rec:'mensal',ini:mk(0)})");
+ b.click('view','c');assert.ok(b.app().includes('power bank'));run(b,`payBill('${id}',mk(0),30000)`);b.click('view','hi');
+ const h=b.app();assert.ok(h.includes('<details'));assert.ok(h.includes('power bank'));assert.ok(/data-a="open" data-v="sai"/.test(h))});
+test('fatura de conta apagada ainda cai em Cartões; empresa usa Ocorrências e desgastes',()=>{const b=boot();
+ run(b,"addTx({kind:'sai',k:'pessoal',v:5000,t:'Cartão Tia Meire',cid:'x1',mes:mk(0)})");b.click('view','hi');assert.ok(b.app().includes('Cartões de crédito'));assert.ok(!b.app().includes('Contas fixas'));
+ b.click('tab','empresa');run(b,"addTx({kind:'sai',k:'empresa',v:5000,t:'Combustível'})");assert.ok(b.app().includes('Ocorrências e desgastes'))});
+test('nova conta fixa tem atalhos e campo de descrição',()=>{const b=boot();b.click('copen','');assert.ok(b.sheet().includes('data-a="cq"'));assert.ok(b.sheet().includes('id="cdsc"'));
+ b.click('cq','Casa');assert.ok(b.sheet().includes('value="Casa"'))});

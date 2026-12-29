@@ -22,13 +22,14 @@ service cloud.firestore {
         && espaco(d.k) && d.ts is int;
     }
     function ctValida(d) {
-      return d.keys().hasOnly(['n', 'v', 'dia', 'k', 'rec', 'ini', 'par', 'ts'])
+      return d.keys().hasOnly(['n', 'v', 'dia', 'k', 'rec', 'ini', 'par', 'ts', 'desc'])
         && d.keys().hasAll(['n', 'v', 'dia', 'k', 'rec', 'ini', 'ts'])
         && d.n is string && d.n.size() > 0 && d.n.size() <= 80
         && d.v is int && d.v > 0 && d.dia is int && d.dia >= 1 && d.dia <= 31
         && espaco(d.k) && d.rec in ['mensal', 'unica', 'parcelada']
         && d.ini is string && d.ini.size() == 7 && d.ts is int
-        && (!('par' in d) || (d.par is int && d.par >= 2 && d.par <= 120));
+        && (!('par' in d) || (d.par is int && d.par >= 2 && d.par <= 120))
+        && (!('desc' in d) || (d.desc is string && d.desc.size() <= 80));
     }
     function catsValida(d) {
       return d.keys().hasOnly(['k', 'kind', 'list', 'ts'])
