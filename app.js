@@ -1,5 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.30';
+const VER='0.31';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -131,7 +131,10 @@ function fechamento(){const ym=ymOf(st.hm),D={};for(const k of['pessoal','empres
   <div class="li"><div class="t">Guardado em projetos</div><div class="v g">${R(d.g)}</div></div></div>`};
  return `<section class="card"><h2>Fechamento do mês · Pessoal x Empresa</h2><div class="cols" style="gap:18px">${col('pessoal')}${col('empresa')}</div>
  <p class="note" style="margin-top:10px">A Empresa passou <b>${R(D.empresa.tr)}</b> para o Pessoal e o Pessoal passou <b>${R(D.pessoal.tr)}</b> para a Empresa neste mês. Transferência não conta como entrada nem saída.</p></section>`}
-function catOf(x,c){if(x.cat)return x.cat;const nome=c?c.n:x.t,n=norm(nome);
+function catOf(x,c){if(x.cat)return x.cat;
+ if(!x.cid)return x.t;
+ const nome=c?c.n:x.t,n=norm(nome);
+ const conhecida=cats(x.k,'sai').find(f=>norm(f)===n);if(conhecida)return conhecida;
  if(x.k==='empresa')return n.includes('pessoal')?'Pessoal':'Moto';
  const fixa=S.pessoal.sai.find(f=>norm(f)===n);if(fixa)return fixa;
  if(n.includes('cartao'))return'Cartão';if(n.includes('emprestimo'))return'Empréstimo';
