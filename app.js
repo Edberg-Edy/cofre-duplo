@@ -1,5 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.40';
+const VER='0.41';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -98,10 +98,15 @@ function row(x,dt){const pj=x.pid?findPj(x.pid):null,nm=pj?pj.n:x.t;let sg=x.kin
 const tabs=()=>`<div class="tabs" role="group" aria-label="Espaço">${['pessoal','empresa','tudo'].map(x=>`<button data-a="tab" data-v="${x}" aria-pressed="${st.tab===x}">${x==='tudo'?'Tudo':N[x]}</button>`).join('')}</div>`;
 const nav=()=>`<nav class="nav">${[['h','Hoje'],['c','Contas'],['hi','Histórico'],['conta','Conta']].map(x=>`<button data-a="view" data-v="${x[0]}" aria-pressed="${st.v===x[0]}">${x[1]}</button>`).join('')}</nav>`;
 const stat=()=>st.syncErr?st.syncErr+' item(ns) não subiram para a nuvem. Toque em Tentar de novo em Seus dados (Histórico).':st.cloud!=='on'||!st.user?'':!navigator.onLine?'Sem internet. O que você lançar fica salvo e sobe sozinho quando voltar.':st.pend?'Enviando…':'Tudo sincronizado ✓';
+function lembrete(){const hj=new Date().getDate(),B=bills(mk(0),ks()).filter(b=>!b.pago),Bn=bills(mk(1),ks()).filter(b=>!b.pago);
+ const venc=B.filter(b=>b.c.dia<hj),hoje=B.filter(b=>b.c.dia===hj),amanha=hj<28?B.filter(b=>b.c.dia===hj+1):Bn.filter(b=>b.c.dia===1);
+ const linha=(L,txt)=>L.length?`<button class="link" data-a="view" data-v="c" style="display:block;margin-top:4px;color:var(--gua);font-weight:600">${txt}: ${L.map(b=>esc(cardName(b.c.n))+' '+R(b.v)).join(' · ')}</button>`:'';
+ const html=linha(venc,'Venceu')+linha(hoje,'Vence hoje')+linha(amanha,'Vence amanhã');
+ return html?`<section class="card"><h2>Lembrete</h2>${html}</section>`:''}
 function homeBody(){const t=tot(),L=st.tx.filter(inTab).slice(0,4);
  const pj=ks().flatMap(k=>S[k].pr.map(p=>{const f=p.meta-p.s,pc=Math.min(100,Math.max(0,Math.round(p.s/p.meta*100)));
   return `<button class="pot pb" data-a="pjopen" data-v="${p.id}"><div class="row"><span>${esc(p.n)}${st.tab==='tudo'?`<span class="tag">${N[k]}</span>`:''}</span><span>${R(p.s)}</span></div><small class="note"><b class="pcn">${pc}%</b> de ${R(p.meta)}</small><div class="bar" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pc}%"></i></div><p class="sug">${f<=0?'Meta batida. 🎉':`Guarde ${R(Math.ceil(f/ml(p)))} por mês até ${mes(p.prazo)}.`}</p></button>`})).join('');
- return `<div class="hero2">
+ return lembrete()+`<div class="hero2">
  <p class="note">Reservado em projetos ${R(t.r)} · Contas a pagar ${R(t.a)}</p><p class="note" style="margin-top:4px;${t.l<0?'color:var(--gua);font-weight:600':''}">${t.l>=0?`Depois das contas e dos projetos sobram ${R(t.l)}`:`Para cobrir as contas e os projetos faltam ${R(-t.l)}`}</p><p class="note" style="margin-top:4px">${stat()}</p><button class="link" data-a="open" data-v="conf">Conferir saldo</button>${st.tx.some(x=>x.kind==='aj')?'':'<p class="note" style="margin-top:8px">Comece informando o saldo atual em “Conferir saldo”.</p>'}</div>
  <div class="sec"><button class="link" data-a="open" data-v="tr">Transferir entre Pessoal e Empresa</button></div>
  ${cardContas()}
