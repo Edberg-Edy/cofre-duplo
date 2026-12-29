@@ -45,3 +45,4 @@ Controle financeiro simples (Pessoal e Empresa). HTML, CSS e JS puros, PWA.
 - v0.37: total entrou/saiu somando Pessoal e Empresa no fechamento
 - v0.37 (revista): entradas e saídas por categoria somadas no fechamento
 - v0.38: excluir conta e tela sobre/privacidade
+- v0.39: aba Conta e explicação inicial

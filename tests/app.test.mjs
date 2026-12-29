@@ -68,7 +68,7 @@ test('Esc fecha a janela e volta um nível na escolha de categoria',()=>{const b
  b.click('catpick','sai');b.key('Escape');assert.equal(run(b,'sh.mode'),'sai');assert.equal(run(b,'ovOn'),true);b.key('Escape');assert.equal(run(b,'ovOn'),false)});
 test('Contas e Histórico também ficam lado a lado em Tudo (tela larga)',()=>{const b=boot();b.win.matchMedia=()=>({matches:true,addEventListener(){}});b.click('tab','tudo');
  b.click('view','c');assert.ok(b.app().includes('data-col="pessoal"')&&b.app().includes('data-col="empresa"')&&b.app().includes('Falta pagar'));
- b.click('view','hi');assert.ok(b.app().includes('data-col="empresa"'));assert.equal((b.app().match(/Seus dados/g)||[]).length,1)});
+ b.click('view','hi');assert.ok(b.app().includes('data-col="empresa"'));b.click('view','conta');assert.equal((b.app().match(/Seus dados/g)||[]).length,1);assert.ok(b.app().includes('Como funciona'))});
 test('card de gastos separa cartão, contas fixas, parcelas e dia a dia',()=>{const b=boot();
  const pay=(n,rec,extra)=>{const id=run(b,`addCt({n:'${n}',v:10000,dia:5,k:'pessoal',rec:'${rec}',ini:mk(0)${extra||''}})`);run(b,`payBill('${id}',mk(0),10000)`)};
  pay('Cartão NuBank Físico','mensal');pay('Casa','mensal');pay('Empréstimo','parcelada',',par:10');pay('Meninas','unica');

@@ -1,5 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.38';
+const VER='0.39';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -96,7 +96,7 @@ function row(x,dt){const pj=x.pid?findPj(x.pid):null,nm=pj?pj.n:x.t;let sg=x.kin
  const meta=[sub,dt?dl(x.d):''].filter(Boolean).join(' · ');
  return `<button class="li lb" data-a="tedit" data-v="${x.id}"><div class="t">${esc(cardName(t))}${desc?`<small>${esc(desc)}</small>`:''}${meta?`<small>${meta}</small>`:''}</div><div class="v ${sg[1]}">${sg[0]}${R(v)}</div></button>`}
 const tabs=()=>`<div class="tabs" role="group" aria-label="Espaço">${['pessoal','empresa','tudo'].map(x=>`<button data-a="tab" data-v="${x}" aria-pressed="${st.tab===x}">${x==='tudo'?'Tudo':N[x]}</button>`).join('')}</div>`;
-const nav=()=>`<nav class="nav">${[['h','Hoje'],['c','Contas'],['hi','Histórico']].map(x=>`<button data-a="view" data-v="${x[0]}" aria-pressed="${st.v===x[0]}">${x[1]}</button>`).join('')}</nav>`;
+const nav=()=>`<nav class="nav">${[['h','Hoje'],['c','Contas'],['hi','Histórico'],['conta','Conta']].map(x=>`<button data-a="view" data-v="${x[0]}" aria-pressed="${st.v===x[0]}">${x[1]}</button>`).join('')}</nav>`;
 const stat=()=>st.syncErr?st.syncErr+' item(ns) não subiram para a nuvem. Toque em Tentar de novo em Seus dados (Histórico).':st.cloud!=='on'||!st.user?'':!navigator.onLine?'Sem internet. O que você lançar fica salvo e sobe sozinho quando voltar.':st.pend?'Enviando…':'Tudo sincronizado ✓';
 function homeBody(){const t=tot(),L=st.tx.filter(inTab).slice(0,4);
  const pj=ks().flatMap(k=>S[k].pr.map(p=>{const f=p.meta-p.s,pc=Math.min(100,Math.max(0,Math.round(p.s/p.meta*100)));
@@ -111,6 +111,7 @@ function homeBody(){const t=tot(),L=st.tx.filter(inTab).slice(0,4);
 const wide=()=>{try{return window.matchMedia('(min-width:960px)').matches}catch(_){return false}};
 const topHome=(lab)=>{const t=tot();return `<div class="tb"><p class="lbl">${lab||'Saldo na conta'}</p><div class="big sm">${R(t.c)}</div>ACT</div>`.replace('ACT','<div class="actions sm"><button class="a-ent" data-a="open" data-v="ent">+ Entrada</button><button class="a-sai" data-a="open" data-v="sai">+ Saída</button><button class="a-gua" data-a="open" data-v="gua">Guardar</button></div>')};
 function split(){const old=st.tab;const cols=['pessoal','empresa'].map(k=>{st.tab=k;return `<section class="col" data-col="${k}" style="--acc:${k==='empresa'?'var(--emp)':'var(--pes)'}"><div class="colhead">${topHome(N[k]+' · saldo na conta')}</div>${homeBody()}</section>`});st.tab=old;return `<div class="cols">${cols.join('')}</div>`}
+const contaHtml=()=>`<section class="card"><h2>Como funciona</h2><p class="note" style="margin:6px 0">1. Lance onde o dinheiro caiu, igual ao banco.<br>2. Transferiu entre suas contas? Lance a transferência no app também.<br>3. No Histórico, aba Tudo, veja o fechamento do mês somando Pessoal + Empresa.</p><button class="link" data-a="onb">Ver a explicação inicial de novo</button></section>`+dataCard();
 const dataCard=()=>`<section class="card"><h2>Seus dados</h2><p class="note" style="margin:6px 0 10px">${st.user?'Salvos na sua conta e neste aparelho.':'Salvos só neste aparelho.'} Faça backup de vez em quando.</p><div class="seg"><button data-a="export">Exportar backup</button><button data-a="restore">${st.rr?'Toque de novo e escolha o arquivo':'Restaurar backup'}</button></div><div class="seg" style="margin-top:8px"><button data-a="reset">${st.cr?'Toque de novo para apagar':'Apagar tudo'}</button>${st.syncErr?'<button data-a="syncretry">Tentar de novo ('+st.syncErr+')</button>':''}</div><p class="note" style="margin-top:6px">Restaurar substitui os dados atuais pelos do arquivo de backup.</p><button class="link" data-a="refresh" style="display:block;margin-top:8px">Buscar atualização do app</button><button class="link" data-a="priv" style="display:block;margin-top:6px">Sobre e privacidade</button>${st.user?'<button class="link" data-a="logout" style="display:block;margin-top:6px">Sair da conta</button><button class="link" data-a="delacc" style="display:block;margin-top:6px;color:var(--x)">'+(st.da?'Toque de novo para excluir a conta e todos os dados':'Excluir minha conta')+'</button>':''}<p class="note" style="margin-top:8px">Versão ${VER}</p></section>`;
 function colsOf(fn){const old=st.tab;const cols=['pessoal','empresa'].map(k=>{st.tab=k;return `<section class="col" data-col="${k}" style="--acc:${k==='empresa'?'var(--emp)':'var(--pes)'}"><p class="colname">${N[k]}</p>${fn()}</section>`});st.tab=old;return `<div class="cols">${cols.join('')}</div>`}
 const wideTudo=()=>st.tab==='tudo'&&wide();
@@ -187,7 +188,8 @@ const loginHtml=()=>`<div class="hero"><p>Cofre Duplo</p><div class="big" style=
  <p class="note" style="margin-top:8px" role="status">${st.err||''}</p></section>`;
 function V(){document.documentElement.style.setProperty('--acc',st.tab==='empresa'?'var(--emp)':'var(--pes)');if(st.v!=='hi'){st.cr=false;st.rr=false}
  const a=document.getElementById('app');if(st.cloud==='on'&&!st.user){a.innerHTML=loginHtml();return}
- a.className=wideTudo()?'wide':'';a.innerHTML=topBar()+(st.v==='c'?(wideTudo()?colsOf(contas):contas()):st.v==='hi'?(wideTudo()?colsOf(()=>hist(false))+fechamento()+dataCard():hist()):home())+nav();
+ a.className=wideTudo()?'wide':'';a.innerHTML=topBar()+(st.v==='c'?(wideTudo()?colsOf(contas):contas()):st.v==='hi'?(wideTudo()?colsOf(()=>hist(false))+fechamento():hist()):st.v==='conta'?contaHtml():home())+nav();
+ if(!LS('cofre-duplo:onb')&&!st.onbShown){st.onbShown=true;sh.mode='onb';openOv();paint()}
  const tp=document.querySelector&&document.querySelector('.top');if(tp&&tp.offsetHeight)document.documentElement.style.setProperty('--toph',tp.offsetHeight+'px')}
 const errMsg=e=>({'auth/invalid-credential':'E-mail ou senha incorretos.','auth/invalid-email':'E-mail inválido.','auth/email-already-in-use':'Este e-mail já tem conta. Use Entrar.','auth/weak-password':'Senha fraca. Use pelo menos 8 caracteres.','auth/network-request-failed':'Sem internet. Conecte-se para entrar.','auth/popup-closed-by-user':'Login cancelado.','auth/cancelled-popup-request':'Login cancelado.','auth/too-many-requests':'Muitas tentativas. Aguarde um pouco.'})[e&&e.code]||'Não foi possível concluir. Tente de novo.';
 async function authDo(k){if(k==='google'){st.err='';try{await window.Cloud.google()}catch(e){st.err=errMsg(e)}return V()}
@@ -209,6 +211,7 @@ const catHtml=(k,kind)=>`<p class="hint">Toque para escolher</p><div class="chip
 const quick=k=>k==='empresa'?['DAS-MEI']:['Casa','Faculdade','Internet','Luz','Água','Celular','Pensão'];
 const dateHtml=()=>`<div class="seg" style="margin-top:2px"><button data-a="dt" data-v="0" aria-pressed="${sh.dt===iso(0)}">Hoje</button><button data-a="dt" data-v="-1" aria-pressed="${sh.dt===iso(-1)}">Ontem</button><input class="f dti" type="date" id="dti" value="${sh.dt||iso()}" aria-label="Data do lançamento"></div>`;
 function sheet(){const m=sh.mode,k=sh.k,s=S[k],v=parseInt(sh.cents||'0',10);
+ if(m==='onb')return `<h3>Bem-vindo ao Cofre Duplo</h3><p class="hint"><b>Pessoal</b> é o seu dinheiro. <b>Empresa</b> é o dinheiro do seu trabalho. Separados, você para de se perder.</p><p class="hint">Lance cada entrada e saída onde o dinheiro realmente caiu, igual ao banco. Quando transferir de uma conta para a outra, lance a transferência aqui também.</p><p class="hint">No fim do mês, o fechamento soma os dois lados por categoria: quanto cada aplicativo te pagou e onde foi o dinheiro.</p><button class="ok" data-a="onbok">Começar</button>`;
  if(m==='priv')return `<h3>Sobre e privacidade</h3><p class="hint">O Cofre Duplo separa seu dinheiro Pessoal do dinheiro da Empresa. Seus lançamentos ficam neste aparelho e, se você entrar com uma conta, também no Firebase (Google), só acessíveis por você.</p><p class="hint">Não vendemos nem compartilhamos seus dados. Você pode exportar um backup, apagar tudo ou excluir a conta a qualquer momento em Histórico → Seus dados.</p><p class="hint">Versão ${VER} · Feito para quem é MEI ou autônomo e mistura PF e PJ.</p><button class="ok" data-a="close">Entendi</button>`;
  const T={ent:'Nova entrada',sai:'Nova saída',gua:'Guardar em um projeto',tr:'Transferir',conf:'Conferir saldo',proj:sh.pedit?'Editar projeto':'Novo projeto',cta:'Conta',cnew:'Conta'}[m];
  const acc=(m==='tr'?'pessoal':k)==='empresa'?'var(--emp)':'var(--pes)';
@@ -336,6 +339,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='auth')authDo(v);
  if(a==='logout'&&window.Cloud)window.Cloud.signOut();
  if(a==='priv'){sh.mode='priv';openOv();paint()}
+ if(a==='onb'){sh.mode='onb';openOv();paint()}
+ if(a==='onbok'){try{localStorage.setItem('cofre-duplo:onb','1')}catch(_){}close()}
  if(a==='delacc'){if(!st.da){st.da=true;V();return}st.da=false;
   if(window.Cloud&&window.Cloud.deleteAccount)window.Cloud.deleteAccount().then(()=>toast('Conta excluída. Obrigado por usar o Cofre Duplo.')).catch(()=>toast('Por segurança, saia e entre de novo na conta, depois exclua.'))}
  if(a==='export'){const bl=new Blob([JSON.stringify({app:'cofre-duplo',ver:VER,quando:new Date().toISOString(),tx:st.tx,pj:st.pj,ct:st.ct,cats:st.cats},null,1)],{type:'application/json'}),u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download='cofre-duplo-backup-'+now.toISOString().slice(0,10)+'.json';l.click();URL.revokeObjectURL(u);toast('Backup completo exportado (com categorias)')}
