@@ -37,3 +37,4 @@ Controle financeiro simples (Pessoal e Empresa). HTML, CSS e JS puros, PWA.
 - v0.29: titulo da categoria aparece na lista e descricao igual ao espaco nao some
 - v0.30: sem campo nome (categoria e o titulo), data so no card do dia, janela sem rolagem no computador
 - v0.31: arvore da Empresa respeita categorias criadas (Casa, Meninas...)
+- v0.32: todas as categorias removiveis, inclusive as fixas do Pessoal

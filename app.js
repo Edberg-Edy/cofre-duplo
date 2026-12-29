@@ -1,5 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.31';
+const VER='0.32';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -196,11 +196,11 @@ async function authDo(k){if(k==='google'){st.err='';try{await window.Cloud.googl
 const sh={mode:'sai',k:'pessoal',cents:'',cat:null,pot:null,dir:'empresa'};
 const cleanCat=x=>String(x||'').replace(/[<>"&]/g,'').replace(/\s+/g,' ').trim().slice(0,40);
 const catSel=(k,kind)=>{const n=cleanCat(sh.cc);if(!n)return sh.cat;return cats(k,kind).find(c=>norm(c)===norm(n))||n};
-function learn(k,kind){const n=cleanCat(sh.cc),key=k+'-'+kind;if(n&&!cats(k,kind).some(c=>norm(c)===norm(n))){const list=[...(kind==='sai'?(st.cats[key]||[]):cats(k,kind)),n];st.cats[key]=list;cloud(c=>c.put('cats',{id:key,k,kind,list,ts:Date.now()}))}}
+function learn(k,kind){const n=cleanCat(sh.cc),key=k+'-'+kind;if(n&&!cats(k,kind).some(c=>norm(c)===norm(n))){const list=[...cats(k,kind),n],id=kind==='sai'?key+'-full':key;st.cats[id]=list;cloud(c=>c.put('cats',{id,k,kind,list,ts:Date.now()}))}}
 function capCl(){if(sh.mode!=='cats')return;sh.cl=sh.cl.map((c,i)=>{const e=document.getElementById('cl'+i);return e&&typeof e.value==='string'?e.value:c})}
-function saveCats(){const k=sh.ck,kind=sh.ckind,key=k+'-'+kind,list=[...new Set(sh.cl.map(cleanCat).filter(Boolean))].slice(0,40);
- st.cats[key]=list;persist();cloud(c=>c.put('cats',{id:key,k,kind,list,ts:Date.now()}));sh.mode=sh.back;sh.catOpen=true;paint()}
-function cats(k,kind){const key=k+'-'+kind,uniq=a=>{const m=new Map();a.forEach(c=>{const n=norm(c);if(n&&!m.has(n))m.set(n,cleanCat(c))});return[...m.values()].sort((a,b)=>a.localeCompare(b,'pt-BR'))};if(kind==='sai'){const sv=st.cats[key]||[],velhas=['Mercado','Lanche','Transporte','Lazer','Saúde','Outros','Fornecedores','Impostos','Marketing','Aluguel','Equipe'],ehVelha=c=>velhas.some(x=>norm(x)===norm(c));return uniq([...S[k].sai,...(sv.filter(ehVelha).length>=4?sv.filter(c=>!ehVelha(c)):sv)])}if(st.cats[key])return uniq(st.cats[key]);const used=st.tx.filter(x=>x.k===k&&x.kind===kind&&!x.cid&&x.t&&x.t!=='Saída'&&x.t!=='Entrada').map(x=>x.t);return uniq([...S[k][kind],...used])}
+function saveCats(){const k=sh.ck,kind=sh.ckind,key=k+'-'+kind,id=kind==='sai'?key+'-full':key,list=[...new Set(sh.cl.map(cleanCat).filter(Boolean))].slice(0,40);
+ st.cats[id]=list;persist();cloud(c=>c.put('cats',{id,k,kind,list,ts:Date.now()}));sh.mode=sh.back;sh.catOpen=true;paint()}
+function cats(k,kind){const key=k+'-'+kind,uniq=a=>{const m=new Map();a.forEach(c=>{const n=norm(c);if(n&&!m.has(n))m.set(n,cleanCat(c))});return[...m.values()].sort((a,b)=>a.localeCompare(b,'pt-BR'))};if(kind==='sai'){if(st.cats[key+'-full'])return uniq(st.cats[key+'-full']);const sv=st.cats[key]||[],velhas=['Mercado','Lanche','Transporte','Lazer','Saúde','Outros','Fornecedores','Impostos','Marketing','Aluguel','Equipe'],ehVelha=c=>velhas.some(x=>norm(x)===norm(c));return uniq([...S[k].sai,...(sv.filter(ehVelha).length>=4?sv.filter(c=>!ehVelha(c)):sv)])}if(st.cats[key])return uniq(st.cats[key]);const used=st.tx.filter(x=>x.k===k&&x.kind===kind&&!x.cid&&x.t&&x.t!=='Saída'&&x.t!=='Entrada').map(x=>x.t);return uniq([...S[k][kind],...used])}
 const esc=x=>String(x).replace(/[<>"&]/g,'');
 const descHtml=()=>`<input class="f" id="txdesc" maxlength="80" placeholder="Descrição (opcional) · ex.: mercado, freio" value="${esc(sh.ds||'')}">`;
 const catRow=(k,kind)=>`<button class="pick" data-a="catpick" data-v="${kind}" aria-expanded="${!!sh.catOpen}"><span>Categoria</span><b>${esc(catSel(k,kind)||'Escolher')}</b><i>${sh.catOpen?'▴':'▾'}</i></button>${sh.catOpen?catHtml(k,kind):''}`;
@@ -229,7 +229,7 @@ function sheet(){const m=sh.mode,k=sh.k,s=S[k],v=parseInt(sh.cents||'0',10);
   <div class="seg"><button data-a="rg" data-v="0" aria-pressed="${!sh.rg}">Voltar ao saldo livre</button><button data-a="rg" data-v="1" aria-pressed="${!!sh.rg}">Gastei esse valor</button></div>
   <p class="hint">${sh.rg?'O valor sai do projeto e é lançado como saída (categoria '+esc(p.n)+').':'O valor sai do projeto e volta a ficar livre na conta.'}</p>${dateHtml()}${KP}<button class="save" data-a="retsave" ${v>0&&v<=p.s?'':'disabled'}>Retirar</button></div>`}
  if(m==='cats')return `<div style="--acc:${acc}"><div class="sh-top"><b>Categorias de ${sh.ckind==='sai'?'saída':'entrada'} · ${N[sh.ck]}</b><button class="x-btn" data-a="catsback" aria-label="Voltar sem salvar">✕</button></div>
-  <p class="hint">${sh.ckind==='sai'?'As categorias fixas ('+S[sh.ck].sai.join(', ')+') ficam sempre. Aqui você adiciona, renomeia ou remove as suas.':'Renomear vale para os próximos lançamentos. Os antigos mantêm o nome que tinham.'}</p>
+  <p class="hint">'Aqui você edita todas: pode tirar, renomear e adicionar. Lançamentos antigos mantêm a categoria que tinham.'</p>
   ${sh.cl.map((c,i)=>`<div class="crow"><input class="f" id="cl${i}" maxlength="40" value="${cleanCat(c)}" aria-label="Nome da categoria"><button class="cx" data-a="catrm" data-v="${i}" aria-label="Remover categoria">✕</button></div>`).join('')}
   <div class="crow"><input class="f" id="cln" maxlength="40" placeholder="Nova categoria"><button class="cx" data-a="catadd" aria-label="Adicionar categoria" style="color:var(--acc)">＋</button></div>
   <button class="save" data-a="catsave">Salvar categorias</button></div>`;
@@ -308,7 +308,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   if(x.cid){n.cat=catSel(sh.k,x.kind)||catOf(x,st.ct.find(y=>y.id===x.cid));n.t=n.cat;}
   else{n.t=catSel(sh.k,x.kind)||(x.kind==='sai'?'Saída':'Entrada');delete n.cat;n.k=sh.k}}updTx(n);close();toast('Lançamento atualizado')}}
  if(a==='tdel'){const x=st.tx.find(t=>t.id===sh.tid);if(x){delTx(x.id);close();toast('Lançamento excluído',()=>{st.tx.push(x);st.tx.sort(cmp);after();cloud(c=>c.put('tx',x))})}}
- if(a==='catedit'){sh.back=sh.mode;sh.ck=sh.k;sh.ckind=sh.mode==='catpick'?sh.pkind:sh.mode==='tedit'?(st.tx.find(t=>t.id===sh.tid)||{}).kind:sh.mode;sh.cl=sh.ckind==='sai'?cats(sh.ck,sh.ckind).filter(c=>!S[sh.ck].sai.some(f=>norm(f)===norm(c))):[...cats(sh.ck,sh.ckind)];sh.mode='cats';paint()}
+ if(a==='catedit'){sh.back=sh.mode;sh.ck=sh.k;sh.ckind=sh.mode==='catpick'?sh.pkind:sh.mode==='tedit'?(st.tx.find(t=>t.id===sh.tid)||{}).kind:sh.mode;sh.cl=[...cats(sh.ck,sh.ckind)];sh.mode='cats';paint()}
  if(a==='catrm'){capCl();sh.cl.splice(+v,1);paint()}
  if(a==='catadd'){capCl();const e=document.getElementById('cln'),n=cleanCat(e&&e.value);if(n&&!sh.cl.includes(n))sh.cl.push(n);paint()}
  if(a==='catsave'){capCl();const e=document.getElementById('cln'),n=cleanCat(e&&e.value);if(n)sh.cl.push(n);saveCats()}
