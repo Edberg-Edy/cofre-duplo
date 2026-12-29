@@ -1,5 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.35';
+const VER='0.36';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -127,10 +127,11 @@ function fechamento(){const ym=ymOf(st.hm),D={};for(const k of['pessoal','empres
  const col=k=>{const d=D[k],sob=d.e-d.s;return `<div><p class="lbl" style="color:var(--${k==='empresa'?'emp':'pes'})">${N[k]}</p>
   <div class="li"><div class="t">Entrou</div><div class="v e">${R(d.e)}</div></div>
   <div class="li"><div class="t">Saiu</div><div class="v x">${R(d.s)}</div></div>
-  <div class="li"><div class="t"><b>${sob>=0?'Sobrou':'Faltou'}</b></div><div class="v ${sob>=0?'e':'x'}"><b>${R(Math.abs(sob))}</b></div></div>
   <div class="li"><div class="t">Guardado em projetos</div><div class="v g">${R(d.g)}</div></div></div>`};
+ const soma={};st.tx.filter(x=>Math.floor(x.d/100)===ym&&x.kind==='sai').forEach(x=>{const c=x.cid?st.ct.find(y=>y.id===x.cid):null,cat=catOf(x,c);const sk=Object.keys(soma).find(n=>norm(n)===norm(cat))||cat;soma[sk]=(soma[sk]||0)+x.v});
+ const somaHtml=Object.entries(soma).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="li"><div class="t">${esc(n)}</div><div class="v x">${R(v)}</div></div>`).join('');
  return `<section class="card"><h2>Fechamento do mês · Pessoal x Empresa</h2><div class="cols" style="gap:18px">${col('pessoal')}${col('empresa')}</div>
- <p class="note" style="margin-top:10px">A Empresa passou <b>${R(D.empresa.tr)}</b> para o Pessoal e o Pessoal passou <b>${R(D.pessoal.tr)}</b> para a Empresa neste mês. Transferência não conta como entrada nem saída.</p></section>`}
+ <p class="note" style="margin-top:10px">A Empresa passou <b>${R(D.empresa.tr)}</b> para o Pessoal e o Pessoal passou <b>${R(D.pessoal.tr)}</b> para a Empresa neste mês. Transferência não conta como entrada nem saída.</p>${somaHtml?`<h2 style="margin-top:14px">Categorias somadas · Pessoal + Empresa</h2>${somaHtml}`:''}</section>`}
 function catOf(x,c){if(x.cat)return x.cat;
  if(!x.cid)return x.t;
  const nome=c?c.n:x.t,n=norm(nome);
@@ -154,7 +155,7 @@ function hist(dc){const L=st.tx.filter(inTab);const ym=ymOf(st.hm);let e=0,s=0,g
  M.forEach(x=>{if(x.cid){const c=st.ct.find(y=>y.id===x.cid);put(grupoOf(c,x.t),c?c.n:x.t,x.v,c&&c.desc)}else{const lab=x.t==='Saída'?'Sem categoria':cleanCat(x.t);put(gdOf(),cats(x.k,'sai').find(c=>norm(c)===norm(lab))||lab,x.v,x.desc)}});
  const tg=Object.values(gr).reduce((x,o)=>x+o.v,0),pc=v=>tg?Math.round(v/tg*100):0,order=['c','f','p','t','d'].filter(k=>gr[k]);
  const arv={};M.forEach(x=>{const c=x.cid?st.ct.find(y=>y.id===x.cid):null,cat=catOf(x,c);
-  const o=arv[cat]||(arv[cat]={n:cat,v:0,it:new Map()});o.v+=x.v;
+  const o=arv[norm(cat)]||(arv[norm(cat)]={n:cat,v:0,it:new Map()});o.v+=x.v;
   const sub=x.cid?((x.desc!==undefined&&x.desc)||(c&&c.desc)||cardName(c?c.n:x.t)):(x.desc||'Sem descrição'),sd='',
    key=norm(sub),i=o.it.get(key)||{n:sub,d:'',v:0};i.v+=x.v;if(sd&&!i.d.split(' · ').includes(sd))i.d=i.d?i.d+' · '+sd:sd;o.it.set(key,i)});
  const catsOrd=Object.values(arv).sort((a,b)=>b.v-a.v),pal=['--gc','--gf','--gp','--gt','--gd','--acc'];
@@ -170,9 +171,7 @@ function hist(dc){const L=st.tx.filter(inTab);const ym=ymOf(st.hm);let e=0,s=0,g
  const grp=k=>{const o=gr[k],its=[...o.it.values()].sort((x,y)=>y.v-x.v),gk=st.tab+'-'+k;
   return `<details class="grp${k==='c'?' hl':''}" data-gk="${gk}" style="--gcol:var(--g${k})"${st.gopen[gk]?' open':''}><summary><span class="gdot"></span><b>${o.g.n}</b><span class="gv">${R(o.v)} · ${pc(o.v)}%</span><i class="chev"></i></summary>${k==='c'?'<p class="gnote">Faturas que você marcou como pagas neste mês. Toque no cartão para ver o que tem dentro.</p>':''}${its.map(i=>rowOf(i,o,gk,k)).join('')}</details>`};
  const onde=`<section class="card"><h2>Gastos do mês</h2><div class="tot" style="color:var(--ink);font-size:26px">${R(tg)}</div>
- <div class="seg" role="group" aria-label="Ver gastos por categoria ou por tipo" style="margin:8px 0">${[['cat','Por categoria'],['tipo','Por tipo']].map(([k,l])=>`<button data-a="gv" data-v="${k}" aria-pressed="${st.gv===k}">${l}</button>`).join('')}</div>
- ${st.gv==='cat'?(arvHtml||'<p class="note" style="padding-top:8px">Nenhum gasto neste mês ainda.</p>')+(maior?`<p class="note ins">Onde dá para segurar: <b>${esc(maior.n)}</b> levou <b>${R(maior.v)}</b> (${pc(maior.v)}%) dos gastos do mês. Toque numa categoria para ver o que tem dentro.</p>`:'')
- :stack+(order.map(grp).join('')||'<p class="note" style="padding-top:8px">Nenhum gasto neste mês ainda.</p>')+(flex?`<p class="note ins">Onde dá para economizar: <b>${R(gr.d.v)}</b> (${pc(gr.d.v)}%) ${gr.d.g.n==='Gastos do dia a dia'?'foram gastos do dia a dia':'vieram de ocorrências e desgastes'}. O maior é <b>${esc(flex.n)}</b>, com ${R(flex.v)}.</p>`:'')+'<p class="note" style="margin-top:8px">Toque em um grupo para ver o que tem dentro.</p>'}</section>`;
+ ${(arvHtml||'<p class="note" style="padding-top:8px">Nenhum gasto neste mês ainda.</p>')+(maior?`<p class="note ins">Onde dá para segurar: <b>${esc(maior.n)}</b> levou <b>${R(maior.v)}</b> (${pc(maior.v)}%) dos gastos do mês. Toque numa categoria para ver o que tem dentro.</p>`:'')}</section>`;
  return `<div class="hero"><div class="mnav"><button data-a="hm" data-v="-1" aria-label="Mês anterior">‹</button><p>${new Date(now.getFullYear(),now.getMonth()+st.hm,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</p><button data-a="hm" data-v="1" aria-label="Próximo mês" ${st.hm>=0?'disabled style="opacity:.35"':''}>›</button></div></div>
  <div class="actions sm" style="margin:0 0 12px"><button class="a-ent" data-a="open" data-v="ent">+ Entrada</button><button class="a-sai" data-a="open" data-v="sai">+ Saída</button></div>
  <section class="card"><h2>Resumo do mês</h2>${r('Entrou',e,'e')}${r('Saiu',s,'x')}${r('Guardado em projetos',g,'g')}<p class="note" style="margin-top:8px">No fim do mês, use “Conferir saldo” na tela Hoje para alinhar com o banco.</p></section>
