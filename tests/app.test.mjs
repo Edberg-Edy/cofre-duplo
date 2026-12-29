@@ -124,7 +124,7 @@ test('Histórico por mês, busca e fechamento PF x PJ',()=>{const b=boot();
  run(b,"addTx({kind:'tr',k:'empresa',v:50000,t:'Para Pessoal',d:dayKey(Date.now())})");
  run(b,"addTx({kind:'sai',k:'pessoal',v:20000,t:'Casa',desc:'mercado',d:20200115})");
  b.click('tab','tudo');b.click('view','hi');
- assert.ok(b.app().includes('Fechamento do mês'));assert.ok(!b.app().includes('Faltou'));assert.ok(b.app().includes('Categorias somadas'));
+ assert.ok(b.app().includes('Fechamento do mês'));assert.ok(!b.app().includes('Faltou'));assert.ok(b.app().includes('Saídas por categoria'));
  assert.ok(b.app().includes('passou'));assert.ok(!b.app().includes('<small>mercado</small>'));
  run(b,"st.hq='freio'");b.click('hfil','todos');assert.ok(b.app().includes('<small>freio</small>'));
  run(b,"st.hq='';st.hm=-83");b.click('hfil','todos');

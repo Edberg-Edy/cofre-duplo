@@ -42,3 +42,5 @@ Controle financeiro simples (Pessoal e Empresa). HTML, CSS e JS puros, PWA.
 - v0.34: entrada da Empresa com quanto fica nela e resto para o Pessoal
 - v0.35: entrada simples de novo, espelhando o banco
 - v0.36: só por categoria, sem Faltou, categorias somadas no fechamento
+- v0.37: total entrou/saiu somando Pessoal e Empresa no fechamento
+- v0.37 (revista): entradas e saídas por categoria somadas no fechamento
