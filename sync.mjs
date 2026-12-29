@@ -7,12 +7,14 @@ else try{
  const app=initializeApp(cfg),auth=A.getAuth(app);
  const db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})});
  const ref=(n,id)=>F.doc(db,'users',auth.currentUser.uid,n,id);
- window.Cloud={get ready(){return !!auth.currentUser},
+ const falhas=[];const avisa=()=>window.onSyncErr&&window.onSyncErr(falhas.length);
+ const tenta=op=>op().then(()=>{const i=falhas.findIndex(f=>f.op===op);if(i>=0)falhas.splice(i,1);avisa()}).catch(e=>{console.error(e);if(!falhas.some(f=>f.op===op))falhas.push({op});avisa()});
+ window.Cloud={get ready(){return !!auth.currentUser},retry:()=>[...falhas].forEach(f=>tenta(f.op)),
   signIn:(e,p)=>A.signInWithEmailAndPassword(auth,e,p),signUp:(e,p)=>A.createUserWithEmailAndPassword(auth,e,p),
   google:()=>A.signInWithPopup(auth,new A.GoogleAuthProvider()).catch(e=>{if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment'].includes(e.code))return A.signInWithRedirect(auth,new A.GoogleAuthProvider());throw e}),
   reset:e=>A.sendPasswordResetEmail(auth,e),signOut:()=>A.signOut(auth),
-  put:(n,r)=>{const {id,...d}=r;Object.keys(d).forEach(k=>d[k]===undefined&&delete d[k]);return F.setDoc(ref(n,id),d).catch(console.error)},
-  del:(n,id)=>F.deleteDoc(ref(n,id)).catch(console.error)};
+  put:(n,r)=>{const {id,...d}=r;Object.keys(d).forEach(k=>d[k]===undefined&&delete d[k]);return tenta(()=>F.setDoc(ref(n,id),d))},
+  del:(n,id)=>tenta(()=>F.deleteDoc(ref(n,id)))};
  A.getRedirectResult(auth).catch(console.error);
  let un=[];
  A.onAuthStateChanged(auth,u=>{un.forEach(f=>f());un=[];
