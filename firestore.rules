@@ -4,7 +4,7 @@ service cloud.firestore {
     function dono(uid) { return request.auth != null && request.auth.uid == uid; }
     function espaco(s) { return s in ['pessoal', 'empresa']; }
     function txValida(d) {
-      return d.keys().hasOnly(['kind', 'k', 'v', 't', 'd', 'ts', 'pid', 'cid', 'mes', 'desc'])
+      return d.keys().hasOnly(['kind', 'k', 'v', 't', 'd', 'ts', 'pid', 'cid', 'mes', 'desc', 'cat'])
         && d.keys().hasAll(['kind', 'k', 'v', 't', 'd', 'ts'])
         && d.kind in ['ent', 'sai', 'gua', 'tr', 'aj', 'ret'] && espaco(d.k)
         && d.v is int && d.t is string && d.t.size() <= 80
@@ -12,7 +12,8 @@ service cloud.firestore {
         && (!('pid' in d) || (d.pid is string && d.pid.size() <= 40))
         && (!('cid' in d) || (d.cid is string && d.cid.size() <= 40))
         && (!('mes' in d) || (d.mes is string && d.mes.size() == 7))
-        && (!('desc' in d) || (d.desc is string && d.desc.size() <= 80));
+        && (!('desc' in d) || (d.desc is string && d.desc.size() <= 80))
+        && (!('cat' in d) || (d.cat is string && d.cat.size() <= 40));
     }
     function pjValido(d) {
       return d.keys().hasOnly(['n', 'meta', 'prazo', 'k', 'ts'])

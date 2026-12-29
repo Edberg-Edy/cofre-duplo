@@ -1,5 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.25';
+const VER='0.26';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -128,7 +128,7 @@ function fechamento(){const ym=ymOf(st.hm),D={};for(const k of['pessoal','empres
   <div class="li"><div class="t">Guardado em projetos</div><div class="v g">${R(d.g)}</div></div></div>`};
  return `<section class="card"><h2>Fechamento do mês · Pessoal x Empresa</h2><div class="cols" style="gap:18px">${col('pessoal')}${col('empresa')}</div>
  <p class="note" style="margin-top:10px">A Empresa passou <b>${R(D.empresa.tr)}</b> para o Pessoal e o Pessoal passou <b>${R(D.pessoal.tr)}</b> para a Empresa neste mês. Transferência não conta como entrada nem saída.</p></section>`}
-function catOf(x,c){const nome=c?c.n:x.t,n=norm(nome);
+function catOf(x,c){if(x.cat)return x.cat;const nome=c?c.n:x.t,n=norm(nome);
  if(x.k==='empresa')return n.includes('pessoal')?'Pessoal':'Moto';
  const fixa=S.pessoal.sai.find(f=>norm(f)===n);if(fixa)return fixa;
  if(n.includes('cartao'))return'Cartão';if(n.includes('emprestimo'))return'Empréstimo';
@@ -149,7 +149,7 @@ function hist(dc){const L=st.tx.filter(inTab);const ym=ymOf(st.hm);let e=0,s=0,g
  const tg=Object.values(gr).reduce((x,o)=>x+o.v,0),pc=v=>tg?Math.round(v/tg*100):0,order=['c','f','p','t','d'].filter(k=>gr[k]);
  const arv={};M.forEach(x=>{const c=x.cid?st.ct.find(y=>y.id===x.cid):null,cat=catOf(x,c);
   const o=arv[cat]||(arv[cat]={n:cat,v:0,it:new Map()});o.v+=x.v;
-  const sub=x.cid?cardName(c?c.n:x.t):(x.desc||'Sem descrição'),sd=x.cid?(c&&c.desc||''):'',
+  const sub=x.cid?cardName(x.t||(c&&c.n)):(x.desc||'Sem descrição'),sd=x.cid?(x.desc!==undefined?x.desc:(c&&c.desc||'')):'',
    key=norm(sub),i=o.it.get(key)||{n:sub,d:'',v:0};i.v+=x.v;if(sd&&!i.d.split(' · ').includes(sd))i.d=i.d?i.d+' · '+sd:sd;o.it.set(key,i)});
  const catsOrd=Object.values(arv).sort((a,b)=>b.v-a.v),pal=['--gc','--gf','--gp','--gt','--gd','--acc'];
  const arvHtml=catsOrd.map((o,ix)=>{const gk=st.tab+'-cat-'+norm(o.n);
@@ -227,10 +227,10 @@ function sheet(){const m=sh.mode,k=sh.k,s=S[k],v=parseInt(sh.cents||'0',10);
   ${sh.cl.map((c,i)=>`<div class="crow"><input class="f" id="cl${i}" maxlength="40" value="${cleanCat(c)}" aria-label="Nome da categoria"><button class="cx" data-a="catrm" data-v="${i}" aria-label="Remover categoria">✕</button></div>`).join('')}
   <div class="crow"><input class="f" id="cln" maxlength="40" placeholder="Nova categoria"><button class="cx" data-a="catadd" aria-label="Adicionar categoria" style="color:var(--acc)">＋</button></div>
   <button class="save" data-a="catsave">Salvar categorias</button></div>`;
- if(m==='tedit'){const x=st.tx.find(t=>t.id===sh.tid);if(!x)return '';const cat=(x.kind==='sai'||x.kind==='ent')&&!x.cid,aj=x.kind==='aj';
+ if(m==='tedit'){const x=st.tx.find(t=>t.id===sh.tid);if(!x)return '';const cat=x.kind==='sai'||x.kind==='ent',aj=x.kind==='aj';
   const lab={sai:'Saída',ent:'Entrada',gua:'Guardado',tr:'Transferência',aj:'Ajuste de saldo',ret:'Retirada de projeto'}[x.kind];
   return `<div style="--acc:${acc}"><div class="sh-top"><b>${lab}${x.cid?' (conta paga)':''}</b><button class="x-btn" data-a="close" aria-label="Fechar">✕</button></div><p class="hint">${esc(cardName(x.t))} · ${N[x.k]} · ${dl(x.d)}</p>
-  ${cat?seg:''}${aj?`<div class="amt">${R(x.v)}</div><p class="hint" style="text-align:center">Ajustes vêm de “Conferir saldo”. Para corrigir, exclua e confira o saldo de novo.</p>`:`<div class="amt">${R(v)}</div>${cat?(x.kind==='ent'?catHtml(sh.k,'ent'):catRow(sh.k,x.kind))+descHtml():''}${dateHtml()}${KP}<button class="save" data-a="tsave" ${v>0?'':'disabled'}>Salvar alterações</button>`}
+  ${cat&&!x.cid?seg:''}${aj?`<div class="amt">${R(x.v)}</div><p class="hint" style="text-align:center">Ajustes vêm de “Conferir saldo”. Para corrigir, exclua e confira o saldo de novo.</p>`:`<div class="amt">${R(v)}</div>${cat?((x.cid?`<p class="hint">Nome neste pagamento</p><input class="f" id="tnm" maxlength="80" value="${esc(sh.nm||'')}"><p class="hint">Categoria e descrição valem só para este pagamento; a conta cadastrada continua igual para os próximos meses.</p>`:'')+(x.kind==='ent'?catHtml(sh.k,'ent'):catRow(sh.k,x.kind))+descHtml()):''}${dateHtml()}${KP}<button class="save" data-a="tsave" ${v>0?'':'disabled'}>Salvar alterações</button>`}
   <button class="link" data-a="tdel" style="display:block;margin:12px auto 0;color:var(--gua)">Excluir lançamento</button></div>`}
  if(m==='cta'){const c=st.ct.find(x=>x.id===sh.cid);if(!c)return '';const b=bills(sh.ym,[c.k]).find(x=>x.c.id===c.id),pg=b&&b.pago;
   return `<div style="--acc:${acc}"><div class="sh-top"><b>${esc(cardName(c.n))}</b><button class="x-btn" data-a="close" aria-label="Fechar">✕</button></div><p class="hint">${c.desc?esc(c.desc)+' · ':''}${N[c.k]} · dia ${c.dia}${b&&b.pc?' · parcela '+b.pc:''}</p>
@@ -297,8 +297,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='crec'){capCf();sh.rec=v;paint()}
  if(a==='csave')saveConta();
  if(a==='import')document.getElementById('imp').click();
- if(a==='tedit'){const x=st.tx.find(t=>t.id===v);if(!x)return;Object.assign(sh,{mode:'tedit',tid:v,k:x.k,cents:String(Math.abs(x.v)),cat:(x.cid||x.t==='Saída'||x.t==='Entrada')?null:x.t,cc:'',ds:x.desc||'',catOpen:false,dt:isoOf(x.d)});openOv();paint()}
- if(a==='tsave'){const x=st.tx.find(t=>t.id===sh.tid),v2=parseInt(sh.cents||'0',10);if(x&&v2>0){const n={...x,v:v2,d:dkOf(sh.dt)||x.d};if((x.kind==='sai'||x.kind==='ent')&&!x.cid){learn(sh.k,x.kind);n.t=catSel(sh.k,x.kind)||(x.kind==='sai'?'Saída':'Entrada');n.k=sh.k;const ds=esc(sh.ds||'').trim().slice(0,80);if(ds)n.desc=ds;else delete n.desc}updTx(n);close();toast('Lançamento atualizado')}}
+ if(a==='tedit'){const x=st.tx.find(t=>t.id===v);if(!x)return;Object.assign(sh,{mode:'tedit',tid:v,k:x.k,cents:String(Math.abs(x.v)),cat:x.cat||(x.cid?catOf(x,st.ct.find(y=>y.id===x.cid)):(x.t==='Saída'||x.t==='Entrada')?null:x.t),cc:'',nm:x.t,ds:x.desc!==undefined?x.desc:((st.ct.find(y=>y.id===x.cid)||{}).desc||''),catOpen:false,dt:isoOf(x.d)});openOv();paint()}
+ if(a==='tsave'){const x=st.tx.find(t=>t.id===sh.tid),v2=parseInt(sh.cents||'0',10);if(x&&v2>0){const n={...x,v:v2,d:dkOf(sh.dt)||x.d};if(x.kind==='sai'||x.kind==='ent'){learn(sh.k,x.kind);const ds=esc(sh.ds||'').trim().slice(0,80);if(ds)n.desc=ds;else delete n.desc;
+  if(x.cid){n.cat=catSel(sh.k,x.kind)||catOf(x,st.ct.find(y=>y.id===x.cid));const nm=esc(sh.nm||'').trim().slice(0,80);if(nm)n.t=nm}
+  else{n.t=catSel(sh.k,x.kind)||(x.kind==='sai'?'Saída':'Entrada');delete n.cat;n.k=sh.k}}updTx(n);close();toast('Lançamento atualizado')}}
  if(a==='tdel'){const x=st.tx.find(t=>t.id===sh.tid);if(x){delTx(x.id);close();toast('Lançamento excluído',()=>{st.tx.push(x);st.tx.sort(cmp);after();cloud(c=>c.put('tx',x))})}}
  if(a==='catedit'){sh.back=sh.mode;sh.ck=sh.k;sh.ckind=sh.mode==='catpick'?sh.pkind:sh.mode==='tedit'?(st.tx.find(t=>t.id===sh.tid)||{}).kind:sh.mode;sh.cl=sh.ckind==='sai'?cats(sh.ck,sh.ckind).filter(c=>!S[sh.ck].sai.some(f=>norm(f)===norm(c))):[...cats(sh.ck,sh.ckind)];sh.mode='cats';paint()}
  if(a==='catrm'){capCl();sh.cl.splice(+v,1);paint()}
@@ -336,7 +338,7 @@ document.addEventListener('keydown',e=>{if(!ovOn||e.ctrlKey||e.metaKey||e.altKey
  if(e.key==='Enter'){if(tg==='BUTTON'||sh.mode==='cats')return;const b=document.querySelector&&document.querySelector('#sheet .save');if(b&&!b.disabled){e.preventDefault();b.click()}return}
  if(inp||!KM.includes(sh.mode))return;
  if(/^[0-9]$/.test(e.key)){e.preventDefault();press(e.key)}else if(e.key==='Backspace'){e.preventDefault();press('⌫')}});
-document.addEventListener('input',e=>{if(e.target){if(e.target.id==='cc')sh.cc=e.target.value;if(e.target.id==='txdesc')sh.ds=e.target.value;if(e.target.id==='dti')sh.dt=e.target.value;
+document.addEventListener('input',e=>{if(e.target){if(e.target.id==='cc')sh.cc=e.target.value;if(e.target.id==='txdesc')sh.ds=e.target.value;if(e.target.id==='tnm')sh.nm=e.target.value;if(e.target.id==='dti')sh.dt=e.target.value;
  if(e.target.id==='hq'){st.hq=e.target.value;V();const e2=document.getElementById('hq');if(e2&&e2.focus){e2.focus();try{e2.setSelectionRange(e2.value.length,e2.value.length)}catch(_){}}}}});
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.gk)st.gopen[d.dataset.gk]=d.open},true);
 function restaurar(txt){let d;try{d=JSON.parse(txt)}catch(_){toast('Arquivo de backup inválido.');return}
