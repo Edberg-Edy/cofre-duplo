@@ -1,5 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.41';
+const VER='0.42';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -140,8 +140,8 @@ function fechamento(){const ym=ymOf(st.hm),D={};for(const k of['pessoal','empres
  const entHtml=Object.entries(entCat).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="li"><div class="t">${esc(n)}</div><div class="v e">${R(v)}</div></div>`).join('');
  return `<section class="card"><h2>Fechamento do mês · Pessoal x Empresa</h2><div class="cols" style="gap:18px">${col('pessoal')}${col('empresa')}</div>
  <p class="note" style="margin-top:10px">A Empresa passou <b>${R(D.empresa.tr)}</b> para o Pessoal e o Pessoal passou <b>${R(D.pessoal.tr)}</b> para a Empresa neste mês. Transferência não conta como entrada nem saída.</p><h2 style="margin-top:14px">Total · Pessoal + Empresa</h2><div class="li"><div class="t">Entrou no total</div><div class="v e">${R(D.pessoal.e+D.empresa.e)}</div></div><div class="li"><div class="t">Saiu no total</div><div class="v x">${R(D.pessoal.s+D.empresa.s)}</div></div>${entHtml?`<h2 style="margin-top:14px">Entradas por categoria · Pessoal + Empresa</h2>${entHtml}`:''}${somaHtml?`<h2 style="margin-top:14px">Saídas por categoria · Pessoal + Empresa</h2>${somaHtml}`:''}</section>`}
-function catOf(x,c){if(x.cat)return x.cat;
- if(!x.cid)return x.t;
+function catOf(x,c){if(x.cat)return x.cat.trim();
+ if(!x.cid)return x.t.trim();
  const nome=c?c.n:x.t,n=norm(nome);
  const conhecida=cats(x.k,'sai').find(f=>norm(f)===n);if(conhecida)return conhecida;
  if(x.k==='empresa')return n.includes('pessoal')?'Pessoal':'Moto';
