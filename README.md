@@ -27,3 +27,4 @@ Controle financeiro simples (Pessoal e Empresa). HTML, CSS e JS puros, PWA.
 - v0.19: regra geral "do dia atual em diante": contas com vencimento anterior ao dia do cadastro nao entram no mes do cadastro
 - v0.20: descricao da conta, atalhos de contas fixas, grupos do card de gastos recolhidos (seta), botoes de lancamento no Historico, empresa com Ocorrencias e desgastes
 - v0.21: cartao aparece uma vez e abre as descricoes; filtro de entradas e saidas no Historico
+- v0.22: categorias de saida fixas (Pessoal: Contas, Pessoal, Casa, Meninas, Cartao, Emprestimo; Empresa: Moto, Pessoal), recolhidas para clicar e escolher, editaveis as suas, com descricao no lancamento (ex.: Casa > mercado)
