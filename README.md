@@ -40,3 +40,4 @@ Controle financeiro simples (Pessoal e Empresa). HTML, CSS e JS puros, PWA.
 - v0.32: todas as categorias removiveis, inclusive as fixas do Pessoal
 - v0.33: entrada da Empresa por aplicativo com caiu na conta pessoal/PJ sem duplicar
 - v0.34: entrada da Empresa com quanto fica nela e resto para o Pessoal
+- v0.35: entrada simples de novo, espelhando o banco

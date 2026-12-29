@@ -1,5 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.34';
+const VER='0.35';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -214,7 +214,7 @@ function sheet(){const m=sh.mode,k=sh.k,s=S[k],v=parseInt(sh.cents||'0',10);
   :`<div class="seg">${['pessoal','empresa'].map(x=>`<button data-a="space" data-v="${x}" aria-pressed="${k===x}">${N[x]}</button>`).join('')}</div>`;
  let mid='',ok=v>0;
  if(m==='sai')mid=catRow(k,m)+descHtml();
- if(m==='ent')mid=catHtml(k,'ent')+(k==='empresa'?`<p class="hint">Caiu em qual conta?</p><div class="seg"><button data-a="caiu" data-v="pessoal" aria-pressed="${sh.caiu!=='empresa'}">Conta pessoal</button><button data-a="caiu" data-v="empresa" aria-pressed="${sh.caiu==='empresa'}">Conta PJ</button></div><p class="hint">Quanto fica na Empresa? (R$)</p><input class="f" id="deixar" inputmode="decimal" placeholder="Ex.: 100" value="${esc(sh.deixar||'')}"><p class="hint">O resto vai para o Pessoal. A receita conta uma vez só, na Empresa, caiu onde cair.</p>`:'')+descHtml();
+ if(m==='ent')mid=catHtml(k,'ent')+descHtml();
  if(m==='gua'){mid=s.pr.length?`<p class="hint">Qual projeto?</p><div class="pl">${s.pr.map((p,i)=>`<button class="chip" data-a="pot" data-v="${i}" aria-pressed="${sh.pot===i}"><b>${esc(p.n)}</b><span>${R(p.s)}</span></button>`).join('')}</div>`:'<p class="hint">Este espaço ainda não tem projetos. Crie um na tela Hoje.</p>';ok=v>0&&sh.pot!==null}
  if(m==='conf'){mid=`<p class="hint">No app está ${R(s.conta)}. Digite o valor que aparece no banco.</p>`;ok=sh.cents!==''}
  const KP=`<div class="keys">${[1,2,3,4,5,6,7,8,9,'00',0,'⌫'].map(x=>`<button data-a="key" data-v="${x}">${x}</button>`).join('')}</div>`;
@@ -271,8 +271,6 @@ function toast(msg,fn){const t=document.getElementById('toast');t.innerHTML=`<sp
 function save(){const v=parseInt(sh.cents||'0',10),m=sh.mode,k=sh.k,s=S[k],ds=esc(sh.ds||'').trim().slice(0,80);let msg,id;
  if(m==='sai'){learn(k,'sai');id=addTx({kind:'sai',k,v,t:catSel(k,'sai')||'Saída',d:dkOf(sh.dt),...(ds?{desc:ds}:{})});msg='Saída de '+R(v)+' salva'}
  if(m==='ent'){learn(k,'ent');const origem=catSel(k,'ent')||'Entrada';id=addTx({kind:'ent',k,v,t:origem,d:dkOf(sh.dt),...(ds?{desc:ds}:{})});
-  if(k==='empresa'){const deixar=Math.min(v,Math.max(0,Math.round(parseFloat(String(sh.deixar||'0').replace(',','.'))*100)||0)),resto=v-deixar;
-   if(resto>0)addTx({kind:'tr',k:'empresa',v:resto,t:'Para Pessoal',desc:'Parte do pessoal · '+origem,d:dkOf(sh.dt)})}
   msg='Entrada de '+R(v)+' salva'}
  if(m==='gua'){const p=s.pr[sh.pot];id=addTx({kind:'gua',k,v,t:p.n,pid:p.id,d:dkOf(sh.dt)});msg=R(v)+' guardados em '+p.n}
  if(m==='tr'){const f=sh.dir,to=f==='empresa'?'pessoal':'empresa';id=addTx({kind:'tr',k:f,v,t:'Para '+N[to],d:dkOf(sh.dt)});msg=R(v)+' transferidos para '+N[to]}
@@ -290,7 +288,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='close')close();
  if(a==='space'){capCf();sh.k=v;sh.cat=null;sh.pot=null;sh.catOpen=false;paint()}
  if(a==='dir'){sh.dir=v;paint()}
- if(a==='caiu'){sh.caiu=v;paint()}
  if(a==='cat'){sh.cat=sh.cat===v?null:v;sh.cc='';sh.catOpen=false;paint()}
  if(a==='pot'){sh.pot=+v;paint()}
  if(a==='key')press(v);
@@ -349,7 +346,7 @@ document.addEventListener('keydown',e=>{if(!ovOn||e.ctrlKey||e.metaKey||e.altKey
  if(e.key==='Enter'){if(tg==='BUTTON'||sh.mode==='cats')return;const b=document.querySelector&&document.querySelector('#sheet .save');if(b&&!b.disabled){e.preventDefault();b.click()}return}
  if(inp||!KM.includes(sh.mode))return;
  if(/^[0-9]$/.test(e.key)){e.preventDefault();press(e.key)}else if(e.key==='Backspace'){e.preventDefault();press('⌫')}});
-document.addEventListener('input',e=>{if(e.target){if(e.target.id==='cc')sh.cc=e.target.value;if(e.target.id==='txdesc')sh.ds=e.target.value;if(e.target.id==='deixar')sh.deixar=e.target.value;if(e.target.id==='dti')sh.dt=e.target.value;
+document.addEventListener('input',e=>{if(e.target){if(e.target.id==='cc')sh.cc=e.target.value;if(e.target.id==='txdesc')sh.ds=e.target.value;if(e.target.id==='dti')sh.dt=e.target.value;
  if(e.target.id==='hq'){st.hq=e.target.value;V();const e2=document.getElementById('hq');if(e2&&e2.focus){e2.focus();try{e2.setSelectionRange(e2.value.length,e2.value.length)}catch(_){}}}}});
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.gk)st.gopen[d.dataset.gk]=d.open},true);
 function restaurar(txt){let d;try{d=JSON.parse(txt)}catch(_){toast('Arquivo de backup inválido.');return}
