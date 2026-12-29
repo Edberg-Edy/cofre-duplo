@@ -1,11 +1,11 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.23';
+const VER='0.24';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dkOf=x=>Number(String(x).replace(/-/g,''));const isoOf=d=>{const t=String(d);return t.slice(0,4)+'-'+t.slice(4,6)+'-'+t.slice(6)};
 const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
-const cardName=n=>String(n||'').replace(/^(cart[aã]o)\s+(?![\u2013\u2014-])/i,'$1 \u2013 ');
+const cardName=n=>String(n||'').replace(/^(cart[aã]o)[\s\-\u2013\u2014]+/i,'$1 - ');
 const cmp=(a,b)=>b.d-a.d||b.ts-a.ts;
 const mOf=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const mk=n=>{const d=new Date(now.getFullYear(),now.getMonth()+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
@@ -13,7 +13,7 @@ const mes=p=>{const[y,m]=p.split('-').map(Number);return new Date(y,m-1,1).toLoc
 const ml=p=>{const[y,m]=p.prazo.split('-').map(Number);return Math.max(1,(y-now.getFullYear())*12+(m-1-now.getMonth()))};
 const S={pessoal:{conta:0,pr:[],sai:['Cartão','Casa','Contas','Empréstimo','Meninas','Pessoal'],ent:['Freela','Outros','Salário']},
  empresa:{conta:0,pr:[],sai:['Moto','Pessoal'],ent:['Clientes','Outros','Serviços','Vendas']}};
-const st={tab:'pessoal',v:'h',lastK:null,tx:[],pj:[],user:null,cloud:null,pend:false,err:'',em:'',cr:false,ct:[],cm:0,cats:{},gopen:{},hf:'todos',syncErr:0,rr:false};
+const st={tab:'pessoal',v:'h',lastK:null,tx:[],pj:[],user:null,cloud:null,pend:false,err:'',em:'',cr:false,ct:[],cm:0,cats:{},gopen:{},hf:'todos',syncErr:0,rr:false,hm:0,hq:''};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const LS=k=>{try{return localStorage.getItem(k)}catch(_){return null}};
 const key=()=>'cofre-duplo:v2:'+(st.user||'local');
@@ -117,9 +117,20 @@ const G={c:{k:'c',n:'Cartões de crédito'},f:{k:'f',n:'Contas fixas'},p:{k:'p',
 const grupoOf=(c,nm)=>{const n=c?c.n:nm;return norm(n).includes('cartao')?G.c:!c?G.f:c.rec==='parcelada'?G.p:c.rec==='unica'?G.t:G.f};
 const gdOf=()=>st.tab==='empresa'?{k:'d',n:'Ocorrências e desgastes'}:G.d;
 const hf=x=>st.hf==='todos'||(st.hf==='ent'&&x.kind==='ent')||(st.hf==='sai'&&x.kind==='sai')||(st.hf==='out'&&x.kind!=='ent'&&x.kind!=='sai');
-function hist(dc){const L=st.tx.filter(inTab);const ym=Math.floor(dayKey(Date.now())/100);let e=0,s=0,g=0;
+const ymOf=off=>{const d=new Date(now.getFullYear(),now.getMonth()+off,1);return d.getFullYear()*100+d.getMonth()+1};
+function fechamento(){const ym=ymOf(st.hm),D={};for(const k of['pessoal','empresa'])D[k]={e:0,s:0,g:0,tr:0};
+ st.tx.filter(x=>Math.floor(x.d/100)===ym).forEach(x=>{const d=D[x.k];if(!d)return;
+  if(x.kind==='ent')d.e+=x.v;else if(x.kind==='sai')d.s+=x.v;else if(x.kind==='gua')d.g+=x.v;else if(x.kind==='ret')d.g-=x.v;else if(x.kind==='tr')d.tr+=x.v});
+ const col=k=>{const d=D[k],sob=d.e-d.s;return `<div><p class="lbl" style="color:var(--${k==='empresa'?'emp':'pes'})">${N[k]}</p>
+  <div class="li"><div class="t">Entrou</div><div class="v e">${R(d.e)}</div></div>
+  <div class="li"><div class="t">Saiu</div><div class="v x">${R(d.s)}</div></div>
+  <div class="li"><div class="t"><b>${sob>=0?'Sobrou':'Faltou'}</b></div><div class="v ${sob>=0?'e':'x'}"><b>${R(Math.abs(sob))}</b></div></div>
+  <div class="li"><div class="t">Guardado em projetos</div><div class="v g">${R(d.g)}</div></div></div>`};
+ return `<section class="card"><h2>Fechamento do mês · Pessoal x Empresa</h2><div class="cols" style="gap:18px">${col('pessoal')}${col('empresa')}</div>
+ <p class="note" style="margin-top:10px">A Empresa passou <b>${R(D.empresa.tr)}</b> para o Pessoal e o Pessoal passou <b>${R(D.pessoal.tr)}</b> para a Empresa neste mês. Transferência não conta como entrada nem saída.</p></section>`}
+function hist(dc){const L=st.tx.filter(inTab);const ym=ymOf(st.hm);let e=0,s=0,g=0;
  L.filter(x=>Math.floor(x.d/100)===ym).forEach(x=>{if(x.kind==='ent')e+=x.v;if(x.kind==='sai')s+=x.v;if(x.kind==='gua')g+=x.v;if(x.kind==='ret')g-=x.v});
- const LF=L.filter(hf),days=[...new Set(LF.map(x=>x.d))].sort((a,b)=>b-a),ftot=(st.hf==='ent'||st.hf==='sai')?LF.reduce((q,x)=>q+x.v,0):null;
+ const q=norm(st.hq),LF=L.filter(x=>Math.floor(x.d/100)===ym).filter(hf).filter(x=>!q||norm(x.t+' '+(x.desc||'')).includes(q)),days=[...new Set(LF.map(x=>x.d))].sort((a,b)=>b-a),ftot=(st.hf==='ent'||st.hf==='sai')?LF.reduce((q,x)=>q+x.v,0):null;
  const fbar=`<div class="seg fbar" role="group" aria-label="Filtrar lançamentos">${[['todos','Todos'],['ent','Entradas'],['sai','Saídas'],['out','Outros']].map(([k,l])=>`<button data-a="hfil" data-v="${k}" aria-pressed="${st.hf===k}">${l}</button>`).join('')}</div>${ftot!==null?`<p class="note" style="margin:0 0 10px">${st.hf==='ent'?'Total de entradas':'Total de saídas'} mostradas: <b>${R(ftot)}</b></p>`:''}`;
  const r=(a,b,c)=>`<div class="li"><div class="t">${a}</div><div class="v ${c}">${R(b)}</div></div>`;
  const M=L.filter(x=>Math.floor(x.d/100)===ym&&x.kind==='sai'),gr={};
@@ -135,11 +146,11 @@ function hist(dc){const L=st.tx.filter(inTab);const ym=Math.floor(dayKey(Date.no
  const grp=k=>{const o=gr[k],its=[...o.it.values()].sort((x,y)=>y.v-x.v),gk=st.tab+'-'+k;
   return `<details class="grp${k==='c'?' hl':''}" data-gk="${gk}" style="--gcol:var(--g${k})"${st.gopen[gk]?' open':''}><summary><span class="gdot"></span><b>${o.g.n}</b><span class="gv">${R(o.v)} · ${pc(o.v)}%</span><i class="chev"></i></summary>${k==='c'?'<p class="gnote">Faturas que você marcou como pagas neste mês. Toque no cartão para ver o que tem dentro.</p>':''}${its.map(i=>rowOf(i,o,gk,k)).join('')}</details>`};
  const onde=`<section class="card"><h2>Gastos do mês</h2><div class="tot" style="color:var(--ink);font-size:26px">${R(tg)}</div>${stack}${order.map(grp).join('')||'<p class="note" style="padding-top:8px">Nenhum gasto neste mês ainda.</p>'}${flex?`<p class="note ins">Onde dá para economizar: <b>${R(gr.d.v)}</b> (${pc(gr.d.v)}%) ${gr.d.g.n==='Gastos do dia a dia'?'foram gastos do dia a dia':'vieram de ocorrências e desgastes'}. O maior é <b>${esc(flex.n)}</b>, com ${R(flex.v)}.</p>`:''}<p class="note" style="margin-top:8px">Toque em um grupo para ver o que tem dentro.</p></section>`;
- return `<div class="hero"><p>${now.toLocaleDateString('pt-BR',{month:'long'})}</p></div>
+ return `<div class="hero"><div class="mnav"><button data-a="hm" data-v="-1" aria-label="Mês anterior">‹</button><p>${new Date(now.getFullYear(),now.getMonth()+st.hm,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</p><button data-a="hm" data-v="1" aria-label="Próximo mês" ${st.hm>=0?'disabled style="opacity:.35"':''}>›</button></div></div>
  <div class="actions sm" style="margin:0 0 12px"><button class="a-ent" data-a="open" data-v="ent">+ Entrada</button><button class="a-sai" data-a="open" data-v="sai">+ Saída</button></div>
  <section class="card"><h2>Resumo do mês</h2>${r('Entrou',e,'e')}${r('Saiu',s,'x')}${r('Guardado em projetos',g,'g')}<p class="note" style="margin-top:8px">No fim do mês, use “Conferir saldo” na tela Hoje para alinhar com o banco.</p></section>
- ${onde}${fbar}
- ${days.map(d=>`<section class="card"><h2>${dl(d)}</h2>${LF.filter(x=>x.d===d).map(row).join('')}</section>`).join('')}
+ ${onde}${st.tab==='tudo'?fechamento():''}<input class="f" id="hq" placeholder="Buscar por categoria ou descrição · ex.: mercado, freio" value="${esc(st.hq)}" aria-label="Buscar no Histórico">${fbar}
+ ${days.length?days.map(d=>`<section class="card"><h2>${dl(d)}</h2>${LF.filter(x=>x.d===d).map(row).join('')}</section>`).join(''):'<section class="card"><p class="note">Nada encontrado neste mês'+(q?' para essa busca':'')+'.</p></section>'}
  ${dc===false?'':dataCard()}`}
 const loginHtml=()=>`<div class="hero"><p>Cofre Duplo</p><div class="big" style="font-size:44px">Entrar</div><p class="note">Sua conta guarda tudo com segurança e sincroniza entre aparelhos.</p></div>
  <section class="card"><button class="save" data-a="auth" data-v="google" style="margin-top:0;background:var(--surface);color:var(--ink);border:1.5px solid var(--line)">Entrar com Google</button><p class="hint" style="text-align:center;margin:12px 0">ou com e-mail e senha</p><input class="f" id="em" type="email" autocomplete="email" placeholder="E-mail" value="${esc(st.em||'')}"><input class="f" id="pw" type="password" autocomplete="current-password" placeholder="Senha (8 ou mais caracteres)">
@@ -148,7 +159,7 @@ const loginHtml=()=>`<div class="hero"><p>Cofre Duplo</p><div class="big" style=
  <p class="note" style="margin-top:8px" role="status">${st.err||''}</p></section>`;
 function V(){document.documentElement.style.setProperty('--acc',st.tab==='empresa'?'var(--emp)':'var(--pes)');if(st.v!=='hi'){st.cr=false;st.rr=false}
  const a=document.getElementById('app');if(st.cloud==='on'&&!st.user){a.innerHTML=loginHtml();return}
- a.className=wideTudo()?'wide':'';a.innerHTML=topBar()+(st.v==='c'?(wideTudo()?colsOf(contas):contas()):st.v==='hi'?(wideTudo()?colsOf(()=>hist(false))+dataCard():hist()):home())+nav();
+ a.className=wideTudo()?'wide':'';a.innerHTML=topBar()+(st.v==='c'?(wideTudo()?colsOf(contas):contas()):st.v==='hi'?(wideTudo()?colsOf(()=>hist(false))+fechamento()+dataCard():hist()):home())+nav();
  const tp=document.querySelector&&document.querySelector('.top');if(tp&&tp.offsetHeight)document.documentElement.style.setProperty('--toph',tp.offsetHeight+'px')}
 const errMsg=e=>({'auth/invalid-credential':'E-mail ou senha incorretos.','auth/invalid-email':'E-mail inválido.','auth/email-already-in-use':'Este e-mail já tem conta. Use Entrar.','auth/weak-password':'Senha fraca. Use pelo menos 8 caracteres.','auth/network-request-failed':'Sem internet. Conecte-se para entrar.','auth/popup-closed-by-user':'Login cancelado.','auth/cancelled-popup-request':'Login cancelado.','auth/too-many-requests':'Muitas tentativas. Aguarde um pouco.'})[e&&e.code]||'Não foi possível concluir. Tente de novo.';
 async function authDo(k){if(k==='google'){st.err='';try{await window.Cloud.google()}catch(e){st.err=errMsg(e)}return V()}
@@ -287,6 +298,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='pickback'){sh.catOpen=false;paint()}
  if(a==='cq'){capCf();sh.cf.n=v;paint()}
  if(a==='hfil'){st.hf=v;V()}
+ if(a==='hm'){st.hm=Math.min(0,st.hm+ +v);V()}
  if(a==='auth')authDo(v);
  if(a==='logout'&&window.Cloud)window.Cloud.signOut();
  if(a==='export'){const bl=new Blob([JSON.stringify({app:'cofre-duplo',ver:VER,quando:new Date().toISOString(),tx:st.tx,pj:st.pj,ct:st.ct,cats:st.cats},null,1)],{type:'application/json'}),u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download='cofre-duplo-backup-'+now.toISOString().slice(0,10)+'.json';l.click();URL.revokeObjectURL(u);toast('Backup completo exportado (com categorias)')}
@@ -302,7 +314,8 @@ document.addEventListener('keydown',e=>{if(!ovOn||e.ctrlKey||e.metaKey||e.altKey
  if(e.key==='Enter'){if(tg==='BUTTON'||sh.mode==='cats')return;const b=document.querySelector&&document.querySelector('#sheet .save');if(b&&!b.disabled){e.preventDefault();b.click()}return}
  if(inp||!KM.includes(sh.mode))return;
  if(/^[0-9]$/.test(e.key)){e.preventDefault();press(e.key)}else if(e.key==='Backspace'){e.preventDefault();press('⌫')}});
-document.addEventListener('input',e=>{if(e.target){if(e.target.id==='cc')sh.cc=e.target.value;if(e.target.id==='txdesc')sh.ds=e.target.value;if(e.target.id==='dti')sh.dt=e.target.value}});
+document.addEventListener('input',e=>{if(e.target){if(e.target.id==='cc')sh.cc=e.target.value;if(e.target.id==='txdesc')sh.ds=e.target.value;if(e.target.id==='dti')sh.dt=e.target.value;
+ if(e.target.id==='hq'){st.hq=e.target.value;V();const e2=document.getElementById('hq');if(e2&&e2.focus){e2.focus();try{e2.setSelectionRange(e2.value.length,e2.value.length)}catch(_){}}}}});
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.gk)st.gopen[d.dataset.gk]=d.open},true);
 function restaurar(txt){let d;try{d=JSON.parse(txt)}catch(_){toast('Arquivo de backup inválido.');return}
  if(!d||!Array.isArray(d.tx)||!Array.isArray(d.pj)||!Array.isArray(d.ct)){toast('Arquivo de backup inválido.');return}
