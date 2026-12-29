@@ -145,9 +145,9 @@ test('editar conta paga: nome, categoria e descrição movem na árvore',()=>{co
  run(b,`payBill('${id}',mk(0),31900)`);
  const tid=run(b,'st.tx[0].id');b.click('tedit',tid);
  assert.ok(b.sheet().includes('id="tnm"'));assert.ok(b.sheet().includes('Categoria'));
- run(b,"sh.nm='Cartão - Tia Meire (acerto)';sh.ds='acerto do mês'");
+ run(b,"sh.nm='';sh.ds='acerto do mês'");
  b.click('catpick','sai');b.click('cat','Empréstimo');b.click('tsave');
- assert.equal(run(b,'st.tx[0].cat'),'Empréstimo');
+ assert.equal(run(b,'st.tx[0].cat'),'Empréstimo');assert.equal(run(b,'st.tx[0].t'),'Empréstimo');
  assert.equal(run(b,'st.tx[0].desc'),'acerto do mês');
  b.click('view','hi');const h=b.app();
  assert.ok(h.includes('<b>Empréstimo</b>'));assert.ok(h.includes('acerto do mês'));
