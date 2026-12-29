@@ -144,8 +144,8 @@ test('editar conta paga: nome, categoria e descrição movem na árvore',()=>{co
  const id=run(b,"addCt({n:'Cartão - Tia Meire',v:31900,dia:16,k:'pessoal',rec:'mensal',ini:mk(0)})");
  run(b,`payBill('${id}',mk(0),31900)`);
  const tid=run(b,'st.tx[0].id');b.click('tedit',tid);
- assert.ok(b.sheet().includes('id="tnm"'));assert.ok(b.sheet().includes('Categoria'));
- run(b,"sh.nm='';sh.ds='acerto do mês'");
+ assert.ok(!b.sheet().includes('id="tnm"'));assert.ok(b.sheet().includes('Categoria'));
+ run(b,"sh.ds='acerto do mês'");
  b.click('catpick','sai');b.click('cat','Empréstimo');b.click('tsave');
  assert.equal(run(b,'st.tx[0].cat'),'Empréstimo');assert.equal(run(b,'st.tx[0].t'),'Empréstimo');
  assert.equal(run(b,'st.tx[0].desc'),'acerto do mês');
@@ -166,6 +166,11 @@ test('categoria como título aparece e descrição Pessoal não some',()=>{const
  run(b,"sh.nm='';sh.ds='Pessoal - Nu Fisico'");b.click('tsave');
  b.click('view','hi');const h=b.app();
  assert.ok(h.includes('Empréstimo<small>Pessoal - Nu Fisico</small>'));
- b.click('tedit',tid);assert.ok(b.sheet().includes('placeholder="Vazio = usa a categoria" value=""'));
+ b.click('tedit',tid);assert.ok(!b.sheet().includes('id="tnm"'));
  run(b,"addTx({kind:'sai',k:'pessoal',v:145181,t:'Empréstimo',desc:'Pessoal',d:dayKey(Date.now())})");
  b.click('view','hi');assert.ok(b.app().includes('<small>Pessoal</small>'))});
+test('histórico sem data embaixo do lançamento',()=>{const b=boot();
+ run(b,"addTx({kind:'sai',k:'pessoal',v:1000,t:'Casa',desc:'mercado',d:dayKey(Date.now())})");
+ run(b,"addTx({kind:'sai',k:'pessoal',v:2000,t:'Meninas',desc:'lazer',d:dayKey(Date.now())})");
+ b.click('view','hi');const h=b.app();
+ assert.ok(!h.includes('<small>'+run(b,'dl(dayKey(Date.now()))')+'</small>'))});
