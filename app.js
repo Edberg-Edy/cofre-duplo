@@ -1,5 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.49';
+const VER='0.50';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -356,20 +356,39 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='onbok'){try{localStorage.setItem('cofre-duplo:onb','1')}catch(_){}close()}
  if(a==='delacc'){if(!st.da){st.da=true;V();return}st.da=false;
   if(window.Cloud&&window.Cloud.deleteAccount)window.Cloud.deleteAccount().then(()=>toast('Conta excluída. Obrigado por usar o Cofre Duplo.')).catch(()=>toast('Por segurança, saia e entre de novo na conta, depois exclua.'))}
- if(a==='csv'){const ym=ymOf(st.hm),xe=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  const cel=(v,t)=>`<Cell><Data ss:Type="${t||'String'}">${t==='Number'?v:xe(v)}</Data></Cell>`;
-  const linhaTx=x=>{const c=x.cid?st.ct.find(y=>y.id===x.cid):null;
-   return '<Row>'+[String(x.d).slice(6,8)+'/'+String(x.d).slice(4,6)+'/'+String(x.d).slice(0,4),{ent:'Entrada',sai:'Saida',tr:'Transferencia',gua:'Guardado',ret:'Retirado',aj:'Ajuste'}[x.kind]||x.kind,x.cid?catOf(x,c):x.t,x.desc||''].map(v=>cel(v)).join('')+cel((x.v/100).toFixed(2),'Number')+'</Row>'};
-  const aba=(nome,rows)=>`<Worksheet ss:Name="${nome}"><Table>${rows}</Table></Worksheet>`;
-  const cab='<Row>'+['Data','Tipo','Categoria','Descricao','Valor'].map(v=>cel(v)).join('')+'</Row>';
+ if(a==='csv'){const ym=ymOf(st.hm),xe=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const doMes=st.tx.filter(x=>Math.floor(x.d/100)===ym).sort((a,b)=>a.d-b.d);
-  const abaEsp=k=>aba(N[k],cab+doMes.filter(x=>x.k===k).map(linhaTx).join(''));
+  const linhaTx=x=>{const c=x.cid?st.ct.find(y=>y.id===x.cid):null;
+   return [String(x.d).slice(6,8)+'/'+String(x.d).slice(4,6)+'/'+String(x.d).slice(0,4),{ent:'Entrada',sai:'Saida',tr:'Transferencia',gua:'Guardado',ret:'Retirado',aj:'Ajuste'}[x.kind]||x.kind,x.cid?catOf(x,c):x.t,x.desc||'',x.v/100]};
   const tot=(k,kind)=>doMes.filter(x=>x.k===k&&x.kind===kind).reduce((a,x)=>a+x.v,0)/100;
-  const res=[['','Pessoal','Empresa','Total'],['Entrou',tot('pessoal','ent'),tot('empresa','ent'),tot('pessoal','ent')+tot('empresa','ent')],['Saiu',tot('pessoal','sai'),tot('empresa','sai'),tot('pessoal','sai')+tot('empresa','sai')]];
-  const abaRes=aba('Resumo',res.map(r=>'<Row>'+r.map(v=>typeof v==='number'?cel(v.toFixed(2),'Number'):cel(v)).join('')+'</Row>').join(''));
-  const xml='<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+abaEsp('pessoal')+abaEsp('empresa')+abaRes+'</Workbook>';
-  const bl=new Blob([xml],{type:'application/vnd.ms-excel'}),u=URL.createObjectURL(bl),l=document.createElement('a');
-  l.href=u;l.download='cofre-duplo-'+ym+'.xls';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Planilha do mês baixada (Pessoal, Empresa e Resumo)')}
+  const abas=[['Pessoal',[['Data','Tipo','Categoria','Descricao','Valor'],...doMes.filter(x=>x.k==='pessoal').map(linhaTx)]],
+   ['Empresa',[['Data','Tipo','Categoria','Descricao','Valor'],...doMes.filter(x=>x.k==='empresa').map(linhaTx)]],
+   ['Resumo',[['','Pessoal','Empresa','Total'],['Entrou',tot('pessoal','ent'),tot('empresa','ent'),tot('pessoal','ent')+tot('empresa','ent')],['Saiu',tot('pessoal','sai'),tot('empresa','sai'),tot('pessoal','sai')+tot('empresa','sai')]]]];
+  const col=n=>{let s='';n++;while(n){n--;s=String.fromCharCode(65+n%26)+s;n=Math.floor(n/26)}return s};
+  const sheet=rows=>'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+
+   rows.map((r,i)=>'<row r="'+(i+1)+'">'+r.map((v,j)=>typeof v==='number'?'<c r="'+col(j)+(i+1)+'"><v>'+v+'</v></c>':'<c r="'+col(j)+(i+1)+'" t="inlineStr"><is><t>'+xe(v)+'</t></is></c>').join('')+'</row>').join('')+'</sheetData></worksheet>';
+  const files=[['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+abas.map((_,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>'],
+   ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+   ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+abas.map(([n],i)=>'<sheet name="'+xe(n)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>'],
+   ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+abas.map((_,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'</Relationships>'],
+   ...abas.map(([,rows],i)=>['xl/worksheets/sheet'+(i+1)+'.xml',sheet(rows)])];
+  const enc=new TextEncoder(),crcT=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;crcT[n]=c>>>0}
+  const crc=b=>{let c=0xFFFFFFFF;for(const x of b)c=crcT[(c^x)&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+  const partes=[],central=[];let off=0;
+  for(const [nome,conteudo] of files){const nb=enc.encode(nome),db=enc.encode(conteudo),cr=crc(db);
+   const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);
+   h.setUint32(14,cr,true);h.setUint32(18,db.length,true);h.setUint32(22,db.length,true);h.setUint16(26,nb.length,true);
+   partes.push(new Uint8Array(h.buffer),nb,db);
+   const cd=new DataView(new ArrayBuffer(46));cd.setUint32(0,0x02014b50,true);cd.setUint16(4,20,true);cd.setUint16(6,20,true);cd.setUint16(8,0x0800,true);
+   cd.setUint32(16,cr,true);cd.setUint32(20,db.length,true);cd.setUint32(24,db.length,true);cd.setUint16(28,nb.length,true);cd.setUint32(42,off,true);
+   central.push(new Uint8Array(cd.buffer),nb);off+=30+nb.length+db.length}
+  const tamCentral=central.reduce((a,p)=>a+p.length,0);
+  const fim=new DataView(new ArrayBuffer(22));fim.setUint32(0,0x06054b50,true);fim.setUint16(8,files.length,true);fim.setUint16(10,files.length,true);
+  fim.setUint32(12,tamCentral,true);fim.setUint32(16,off,true);
+  const bl=new Blob([...partes,...central,new Uint8Array(fim.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const u=URL.createObjectURL(bl),l=document.createElement('a');
+  l.href=u;l.download='cofre-duplo-'+ym+'.xlsx';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+  toast('Planilha do mês baixada (Pessoal, Empresa e Resumo)')}
  if(a==='export'){const bl=new Blob([JSON.stringify({app:'cofre-duplo',ver:VER,quando:new Date().toISOString(),tx:st.tx,pj:st.pj,ct:st.ct,cats:st.cats},null,1)],{type:'application/json'}),u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download='cofre-duplo-backup-'+now.toISOString().slice(0,10)+'.json';l.click();URL.revokeObjectURL(u);toast('Backup completo exportado (com categorias)')}
  if(a==='restore'){if(st.rr){st.rr=false;const e=document.getElementById('rst');if(e)e.click()}else{st.rr=true;V()}}
  if(a==='syncretry'&&window.Cloud&&window.Cloud.retry)window.Cloud.retry()
