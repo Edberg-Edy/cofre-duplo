@@ -58,3 +58,4 @@ Controle financeiro simples (Pessoal e Empresa). HTML, CSS e JS puros, PWA.
 - v0.49: corrige erro no cabecalho do Resumo da planilha
 - v0.50: planilha XLSX de verdade, sem aviso do Excel
 - v0.51: Resumo da planilha espelha o fechamento completo
+- v0.52: corrige Apagar tudo na aba Conta

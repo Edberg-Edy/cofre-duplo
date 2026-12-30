@@ -112,7 +112,7 @@ test('backup completo, restaurar e apagar tudo com categorias',()=>{const b=boot
  run(b,'restaurar('+JSON.stringify(bk)+')');
  assert.equal(run(b,'st.tx.length'),1);assert.equal(run(b,'S.pessoal.conta'),12345);
  assert.ok(run(b,"st.cats['pessoal-sai'].includes('Combustível')"));
- b.click('view','hi');b.click('reset');b.click('reset');
+ b.click('view','conta');b.click('reset');b.click('reset');
  assert.equal(run(b,'st.tx.length'),0);assert.equal(run(b,'Object.keys(st.cats).length'),0)});
 test('traço do cartão padronizado igual para todos',()=>{const b=boot();
  assert.equal(run(b,"cardName('Cartão Tia Meire')"),'Cartão - Tia Meire');

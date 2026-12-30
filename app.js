@@ -1,5 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.51';
+const VER='0.52';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -193,7 +193,7 @@ const loginHtml=()=>`<div class="hero"><p>Cofre Duplo</p><div class="big" style=
  <button class="save" data-a="auth" data-v="in" style="margin-top:0">Entrar</button>
  <div class="seg" style="margin-top:10px"><button data-a="auth" data-v="up">Criar conta</button><button data-a="auth" data-v="forgot">Esqueci a senha</button></div>
  <p class="note" style="margin-top:8px" role="status">${st.err||''}</p></section>`;
-function V(){document.documentElement.style.setProperty('--acc',st.tab==='empresa'?'var(--emp)':'var(--pes)');if(st.v!=='hi'){st.cr=false;st.rr=false}
+function V(){document.documentElement.style.setProperty('--acc',st.tab==='empresa'?'var(--emp)':'var(--pes)');if(st.v!=='conta'){st.cr=false;st.rr=false;st.da=false}
  const a=document.getElementById('app');if(st.cloud==='on'&&!st.user){a.innerHTML=loginHtml();return}
  a.className=wideTudo()?'wide':'';a.innerHTML=topBar()+(st.v==='c'?(wideTudo()?colsOf(contas):contas()):st.v==='hi'?(wideTudo()?colsOf(()=>hist(false))+fechamento():hist()):st.v==='conta'?contaHtml():home())+nav();
  if(!LS('cofre-duplo:onb')&&!st.onbShown){st.onbShown=true;sh.mode='onb';sh.onb=0;openOv();paint()}
