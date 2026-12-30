@@ -1,5 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.45';
+const VER='0.46';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -13,7 +13,7 @@ const mes=p=>{const[y,m]=p.split('-').map(Number);return new Date(y,m-1,1).toLoc
 const ml=p=>{const[y,m]=p.prazo.split('-').map(Number);return Math.max(1,(y-now.getFullYear())*12+(m-1-now.getMonth()))};
 const S={pessoal:{conta:0,pr:[],sai:['Cartão','Casa','Contas','Empréstimo','Meninas','Pessoal'],ent:['Freela','Outros','Salário']},
  empresa:{conta:0,pr:[],sai:['Moto','Pessoal'],ent:['99 Food','Keeta','Outros','Particular','Uber']}};
-const st={tab:'pessoal',v:'h',lastK:null,tx:[],pj:[],user:null,cloud:null,pend:false,err:'',em:'',cr:false,ct:[],cm:0,cats:{},gopen:{},hf:'todos',syncErr:0,rr:false,hm:0,hq:'',gv:'cat'};
+const st={tab:(typeof localStorage!=='undefined'&&localStorage.getItem('cofre-duplo:modo')==='empresa')?'empresa':'pessoal',v:'h',lastK:null,tx:[],pj:[],user:null,cloud:null,pend:false,err:'',em:'',cr:false,ct:[],cm:0,cats:{},gopen:{},hf:'todos',syncErr:0,rr:false,hm:0,hq:'',gv:'cat'};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const LS=k=>{try{return localStorage.getItem(k)}catch(_){return null}};
 const key=()=>'cofre-duplo:v2:'+(st.user||'local');
@@ -95,7 +95,8 @@ function row(x,dt){const pj=x.pid?findPj(x.pid):null,nm=pj?pj.n:x.t;let sg=x.kin
  const desc=x.desc&&norm(x.desc)!==norm(t)?x.desc:'';
  const meta=[desc,sub,dt?dl(x.d):''].filter(Boolean).join(' · ');
  return `<button class="li lb" data-a="tedit" data-v="${x.id}"><div class="t">${esc(cardName(t))}${meta?`<small>${esc(meta)}</small>`:''}</div><div class="v ${sg[1]}">${sg[0]}${R(v)}</div></button>`}
-const tabs=()=>`<div class="tabs" role="group" aria-label="Espaço">${['pessoal','empresa','tudo'].map(x=>`<button data-a="tab" data-v="${x}" aria-pressed="${st.tab===x}">${x==='tudo'?'Tudo':N[x]}</button>`).join('')}</div>`;
+const modo=()=>LS('cofre-duplo:modo')||'ambos';
+const tabs=()=>modo()!=='ambos'?'':`<div class="tabs" role="group" aria-label="Espaço">${['pessoal','empresa','tudo'].map(x=>`<button data-a="tab" data-v="${x}" aria-pressed="${st.tab===x}">${x==='tudo'?'Tudo':N[x]}</button>`).join('')}</div>`;
 const nav=()=>`<nav class="nav">${[['h','Hoje'],['c','Contas'],['hi','Histórico'],['conta','Conta']].map(x=>`<button data-a="view" data-v="${x[0]}" aria-pressed="${st.v===x[0]}">${x[1]}</button>`).join('')}</nav>`;
 const stat=()=>st.syncErr?st.syncErr+' item(ns) não subiram para a nuvem. Toque em Tentar de novo em Seus dados (Histórico).':st.cloud!=='on'||!st.user?'':!navigator.onLine?'Sem internet. O que você lançar fica salvo e sobe sozinho quando voltar.':st.pend?'Enviando…':'Tudo sincronizado ✓';
 function lembrete(){const hj=new Date().getDate(),B=bills(mk(0),ks()).filter(b=>!b.pago),Bn=bills(mk(1),ks()).filter(b=>!b.pago);
@@ -116,7 +117,7 @@ function homeBody(){const t=tot(),L=st.tx.filter(inTab).slice(0,4);
 const wide=()=>{try{return window.matchMedia('(min-width:960px)').matches}catch(_){return false}};
 const topHome=(lab)=>{const t=tot();return `<div class="tb"><p class="lbl">${lab||'Saldo na conta'}</p><div class="big sm">${R(t.c)}</div>ACT</div>`.replace('ACT','<div class="actions sm"><button class="a-ent" data-a="open" data-v="ent">+ Entrada</button><button class="a-sai" data-a="open" data-v="sai">+ Saída</button><button class="a-gua" data-a="open" data-v="gua">Guardar</button></div>')};
 function split(){const old=st.tab;const cols=['pessoal','empresa'].map(k=>{st.tab=k;return `<section class="col" data-col="${k}" style="--acc:${k==='empresa'?'var(--emp)':'var(--pes)'}"><div class="colhead">${topHome(N[k]+' · saldo na conta')}</div>${homeBody()}</section>`});st.tab=old;return `<div class="cols">${cols.join('')}</div>`}
-const contaHtml=()=>`<section class="card"><h2>Como funciona</h2><p class="note" style="margin:6px 0">1. Lance onde o dinheiro caiu, igual ao banco.<br>2. Transferiu entre suas contas? Lance a transferência no app também.<br>3. No Histórico, aba Tudo, veja o fechamento do mês somando Pessoal + Empresa.</p><button class="link" data-a="onb">Ver a explicação inicial de novo</button></section>`+dataCard();
+const contaHtml=()=>`<section class="card"><h2>Como funciona</h2><p class="note" style="margin:6px 0">1. Lance onde o dinheiro caiu, igual ao banco.<br>2. Transferiu entre suas contas? Lance a transferência no app também.<br>3. No Histórico, aba Tudo, veja o fechamento do mês somando Pessoal + Empresa.</p><button class="link" data-a="onb">Ver a explicação inicial de novo</button></section><section class="card"><h2>Como você usa</h2><p class="note" style="margin:6px 0 10px">Você tem empresa? Se não tiver, oculte e fique só com o Pessoal. Dá para mudar quando quiser, nada é apagado.</p><div class="seg">${[['ambos','Pessoal + Empresa'],['pessoal','Só Pessoal'],['empresa','Só Empresa']].map(([v,l])=>`<button data-a="modo" data-v="${v}" aria-pressed="${modo()===v}">${l}</button>`).join('')}</div></section>`+dataCard();
 const dataCard=()=>`<section class="card"><h2>Seus dados</h2><p class="note" style="margin:6px 0 10px">${st.user?'Salvos na sua conta e neste aparelho.':'Salvos só neste aparelho.'} Faça backup de vez em quando.</p><div class="seg"><button data-a="export">Exportar backup</button><button data-a="restore">${st.rr?'Toque de novo e escolha o arquivo':'Restaurar backup'}</button></div><div class="seg" style="margin-top:8px"><button data-a="reset">${st.cr?'Toque de novo para apagar':'Apagar tudo'}</button>${st.syncErr?'<button data-a="syncretry">Tentar de novo ('+st.syncErr+')</button>':''}</div><p class="note" style="margin-top:6px">Restaurar substitui os dados atuais pelos do arquivo de backup.</p><button class="link" data-a="refresh" style="display:block;margin-top:8px">Buscar atualização do app</button><button class="link" data-a="priv" style="display:block;margin-top:6px">Sobre e privacidade</button>${st.user?'<button class="link" data-a="logout" style="display:block;margin-top:6px">Sair da conta</button><button class="link" data-a="delacc" style="display:block;margin-top:6px;color:var(--x)">'+(st.da?'Toque de novo para excluir a conta e todos os dados':'Excluir minha conta')+'</button>':''}<p class="note" style="margin-top:8px">Versão ${VER}</p></section>`;
 function colsOf(fn){const old=st.tab;const cols=['pessoal','empresa'].map(k=>{st.tab=k;return `<section class="col" data-col="${k}" style="--acc:${k==='empresa'?'var(--emp)':'var(--pes)'}"><p class="colname">${N[k]}</p>${fn()}</section>`});st.tab=old;return `<div class="cols">${cols.join('')}</div>`}
 const wideTudo=()=>st.tab==='tudo'&&wide();
@@ -349,6 +350,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='auth')authDo(v);
  if(a==='logout'&&window.Cloud)window.Cloud.signOut();
  if(a==='priv'){sh.mode='priv';openOv();paint()}
+ if(a==='modo'){try{localStorage.setItem('cofre-duplo:modo',v)}catch(_){}if(v!=='ambos')st.tab=v;V()}
  if(a==='onb'){sh.mode='onb';sh.onb=0;openOv();paint()}
  if(a==='onbnext'){if((sh.onb||0)>=3){try{localStorage.setItem('cofre-duplo:onb','1')}catch(_){}close()}else{sh.onb=(sh.onb||0)+1;paint()}}
  if(a==='onbok'){try{localStorage.setItem('cofre-duplo:onb','1')}catch(_){}close()}
