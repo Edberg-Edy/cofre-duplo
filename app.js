@@ -1,5 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.50';
+const VER='0.51';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -363,7 +363,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   const tot=(k,kind)=>doMes.filter(x=>x.k===k&&x.kind===kind).reduce((a,x)=>a+x.v,0)/100;
   const abas=[['Pessoal',[['Data','Tipo','Categoria','Descricao','Valor'],...doMes.filter(x=>x.k==='pessoal').map(linhaTx)]],
    ['Empresa',[['Data','Tipo','Categoria','Descricao','Valor'],...doMes.filter(x=>x.k==='empresa').map(linhaTx)]],
-   ['Resumo',[['','Pessoal','Empresa','Total'],['Entrou',tot('pessoal','ent'),tot('empresa','ent'),tot('pessoal','ent')+tot('empresa','ent')],['Saiu',tot('pessoal','sai'),tot('empresa','sai'),tot('pessoal','sai')+tot('empresa','sai')]]]];
+   ['Resumo',(()=>{const porCat=kind=>{const m={};doMes.filter(x=>x.kind===kind).forEach(x=>{const c=x.cid?st.ct.find(y=>y.id===x.cid):null,n=kind==='sai'&&x.cid?catOf(x,c):x.t,k=Object.keys(m).find(q=>norm(q)===norm(n))||n;m[k]=(m[k]||0)+x.v/100});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+    return [['Fechamento do mes - Pessoal x Empresa'],['','Pessoal','Empresa','Total'],
+     ['Entrou',tot('pessoal','ent'),tot('empresa','ent'),tot('pessoal','ent')+tot('empresa','ent')],
+     ['Saiu',tot('pessoal','sai'),tot('empresa','sai'),tot('pessoal','sai')+tot('empresa','sai')],
+     [],['Entradas por categoria - Pessoal + Empresa'],...porCat('ent'),
+     [],['Saidas por categoria - Pessoal + Empresa'],...porCat('sai')]})()]];
   const col=n=>{let s='';n++;while(n){n--;s=String.fromCharCode(65+n%26)+s;n=Math.floor(n/26)}return s};
   const sheet=rows=>'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+
    rows.map((r,i)=>'<row r="'+(i+1)+'">'+r.map((v,j)=>typeof v==='number'?'<c r="'+col(j)+(i+1)+'"><v>'+v+'</v></c>':'<c r="'+col(j)+(i+1)+'" t="inlineStr"><is><t>'+xe(v)+'</t></is></c>').join('')+'</row>').join('')+'</sheetData></worksheet>';
