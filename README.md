@@ -54,3 +54,4 @@ Controle financeiro simples (Pessoal e Empresa). HTML, CSS e JS puros, PWA.
 - v0.45: resumo do ano e planilha CSV do mes
 - v0.46: modo so Pessoal, so Empresa ou os dois
 - v0.47: planilha Excel com abas Pessoal, Empresa e Resumo
+- v0.48: download da planilha mais confiavel
