@@ -1,5 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.48';
+const VER='0.49';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -366,7 +366,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   const abaEsp=k=>aba(N[k],cab+doMes.filter(x=>x.k===k).map(linhaTx).join(''));
   const tot=(k,kind)=>doMes.filter(x=>x.k===k&&x.kind===kind).reduce((a,x)=>a+x.v,0)/100;
   const res=[['','Pessoal','Empresa','Total'],['Entrou',tot('pessoal','ent'),tot('empresa','ent'),tot('pessoal','ent')+tot('empresa','ent')],['Saiu',tot('pessoal','sai'),tot('empresa','sai'),tot('pessoal','sai')+tot('empresa','sai')]];
-  const abaRes=aba('Resumo',res.map(r=>'<Row>'+r.map((v,i)=>cel(i?v.toFixed(2):v,i?'Number':'String')).join('')+'</Row>').join(''));
+  const abaRes=aba('Resumo',res.map(r=>'<Row>'+r.map(v=>typeof v==='number'?cel(v.toFixed(2),'Number'):cel(v)).join('')+'</Row>').join(''));
   const xml='<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+abaEsp('pessoal')+abaEsp('empresa')+abaRes+'</Workbook>';
   const bl=new Blob([xml],{type:'application/vnd.ms-excel'}),u=URL.createObjectURL(bl),l=document.createElement('a');
   l.href=u;l.download='cofre-duplo-'+ym+'.xls';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Planilha do mês baixada (Pessoal, Empresa e Resumo)')}
