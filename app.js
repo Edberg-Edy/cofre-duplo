@@ -1,5 +1,5 @@
 const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const VER='0.46';
+const VER='0.47';
 const now=new Date(),N={pessoal:'Pessoal',empresa:'Empresa'};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const iso=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -141,7 +141,7 @@ function fechamento(){const ym=ymOf(st.hm),D={};for(const k of['pessoal','empres
  const entCat={};st.tx.filter(x=>Math.floor(x.d/100)===ym&&x.kind==='ent').forEach(x=>{const sk=Object.keys(entCat).find(n=>norm(n)===norm(x.t))||x.t;entCat[sk]=(entCat[sk]||0)+x.v});
  const entHtml=Object.entries(entCat).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="li"><div class="t">${esc(n)}</div><div class="v e">${R(v)}</div></div>`).join('');
  return `<section class="card"><h2>Fechamento do mês · Pessoal x Empresa</h2><div class="cols" style="gap:18px">${col('pessoal')}${col('empresa')}</div>
- <p class="note" style="margin-top:10px">A Empresa passou <b>${R(D.empresa.tr)}</b> para o Pessoal e o Pessoal passou <b>${R(D.pessoal.tr)}</b> para a Empresa neste mês. Transferência não conta como entrada nem saída.</p><h2 style="margin-top:14px">Total · Pessoal + Empresa</h2><div class="li"><div class="t">Entrou no total</div><div class="v e">${R(D.pessoal.e+D.empresa.e)}</div></div><div class="li"><div class="t">Saiu no total</div><div class="v x">${R(D.pessoal.s+D.empresa.s)}</div></div>${entHtml?`<h2 style="margin-top:14px">Entradas por categoria · Pessoal + Empresa</h2>${entHtml}`:''}${somaHtml?`<h2 style="margin-top:14px">Saídas por categoria · Pessoal + Empresa</h2>${somaHtml}`:''}<h2 style="margin-top:14px">Resumo do ano de ${Math.floor(ym/100)} · Pessoal + Empresa</h2><div class="li"><div class="t">Entrou no ano</div><div class="v e">${R(anoE)}</div></div><div class="li"><div class="t">Saiu no ano</div><div class="v x">${R(anoS)}</div></div><button class="link" data-a="csv" style="display:block;margin-top:10px">Baixar planilha do mês (CSV, abre no Excel)</button></section>`}
+ <p class="note" style="margin-top:10px">A Empresa passou <b>${R(D.empresa.tr)}</b> para o Pessoal e o Pessoal passou <b>${R(D.pessoal.tr)}</b> para a Empresa neste mês. Transferência não conta como entrada nem saída.</p><h2 style="margin-top:14px">Total · Pessoal + Empresa</h2><div class="li"><div class="t">Entrou no total</div><div class="v e">${R(D.pessoal.e+D.empresa.e)}</div></div><div class="li"><div class="t">Saiu no total</div><div class="v x">${R(D.pessoal.s+D.empresa.s)}</div></div>${entHtml?`<h2 style="margin-top:14px">Entradas por categoria · Pessoal + Empresa</h2>${entHtml}`:''}${somaHtml?`<h2 style="margin-top:14px">Saídas por categoria · Pessoal + Empresa</h2>${somaHtml}`:''}<h2 style="margin-top:14px">Resumo do ano de ${Math.floor(ym/100)} · Pessoal + Empresa</h2><div class="li"><div class="t">Entrou no ano</div><div class="v e">${R(anoE)}</div></div><div class="li"><div class="t">Saiu no ano</div><div class="v x">${R(anoS)}</div></div><button class="link" data-a="csv" style="display:block;margin-top:10px">Baixar planilha do mês (Excel, 3 abas)</button></section>`}
 function catOf(x,c){if(x.cat)return x.cat.trim();
  if(!x.cid)return x.t.trim();
  const nome=c?c.n:x.t,n=norm(nome);
@@ -356,12 +356,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='onbok'){try{localStorage.setItem('cofre-duplo:onb','1')}catch(_){}close()}
  if(a==='delacc'){if(!st.da){st.da=true;V();return}st.da=false;
   if(window.Cloud&&window.Cloud.deleteAccount)window.Cloud.deleteAccount().then(()=>toast('Conta excluída. Obrigado por usar o Cofre Duplo.')).catch(()=>toast('Por segurança, saia e entre de novo na conta, depois exclua.'))}
- if(a==='csv'){const ym=ymOf(st.hm),q=v=>'"'+String(v).replace(/"/g,'""')+'"';
-  const linhas=[['Data','Espaco','Tipo','Categoria','Descricao','Valor'].join(';')];
-  st.tx.filter(x=>Math.floor(x.d/100)===ym).sort((a,b)=>a.d-b.d).forEach(x=>{const c=x.cid?st.ct.find(y=>y.id===x.cid):null;
-   linhas.push([String(x.d).slice(6,8)+'/'+String(x.d).slice(4,6)+'/'+String(x.d).slice(0,4),N[x.k],{ent:'Entrada',sai:'Saida',tr:'Transferencia',gua:'Guardado',ret:'Retirado',aj:'Ajuste'}[x.kind]||x.kind,q(x.cid?catOf(x,c):x.t),q(x.desc||''),(x.v/100).toFixed(2).replace('.',',')].join(';'))});
-  const bl=new Blob(['\ufeff'+linhas.join('\n')],{type:'text/csv'}),u=URL.createObjectURL(bl),l=document.createElement('a');
-  l.href=u;l.download='cofre-duplo-'+ym+'.csv';l.click();URL.revokeObjectURL(u);toast('Planilha do mês baixada')}
+ if(a==='csv'){const ym=ymOf(st.hm),xe=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const cel=(v,t)=>`<Cell><Data ss:Type="${t||'String'}">${t==='Number'?v:xe(v)}</Data></Cell>`;
+  const linhaTx=x=>{const c=x.cid?st.ct.find(y=>y.id===x.cid):null;
+   return '<Row>'+[String(x.d).slice(6,8)+'/'+String(x.d).slice(4,6)+'/'+String(x.d).slice(0,4),{ent:'Entrada',sai:'Saida',tr:'Transferencia',gua:'Guardado',ret:'Retirado',aj:'Ajuste'}[x.kind]||x.kind,x.cid?catOf(x,c):x.t,x.desc||''].map(v=>cel(v)).join('')+cel((x.v/100).toFixed(2),'Number')+'</Row>'};
+  const aba=(nome,rows)=>`<Worksheet ss:Name="${nome}"><Table>${rows}</Table></Worksheet>`;
+  const cab='<Row>'+['Data','Tipo','Categoria','Descricao','Valor'].map(v=>cel(v)).join('')+'</Row>';
+  const doMes=st.tx.filter(x=>Math.floor(x.d/100)===ym).sort((a,b)=>a.d-b.d);
+  const abaEsp=k=>aba(N[k],cab+doMes.filter(x=>x.k===k).map(linhaTx).join(''));
+  const tot=(k,kind)=>doMes.filter(x=>x.k===k&&x.kind===kind).reduce((a,x)=>a+x.v,0)/100;
+  const res=[['','Pessoal','Empresa','Total'],['Entrou',tot('pessoal','ent'),tot('empresa','ent'),tot('pessoal','ent')+tot('empresa','ent')],['Saiu',tot('pessoal','sai'),tot('empresa','sai'),tot('pessoal','sai')+tot('empresa','sai')]];
+  const abaRes=aba('Resumo',res.map(r=>'<Row>'+r.map((v,i)=>cel(i?v.toFixed(2):v,i?'Number':'String')).join('')+'</Row>').join(''));
+  const xml='<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+abaEsp('pessoal')+abaEsp('empresa')+abaRes+'</Workbook>';
+  const bl=new Blob([xml],{type:'application/vnd.ms-excel'}),u=URL.createObjectURL(bl),l=document.createElement('a');
+  l.href=u;l.download='cofre-duplo-'+ym+'.xls';l.click();URL.revokeObjectURL(u);toast('Planilha do mês baixada (Pessoal, Empresa e Resumo)')}
  if(a==='export'){const bl=new Blob([JSON.stringify({app:'cofre-duplo',ver:VER,quando:new Date().toISOString(),tx:st.tx,pj:st.pj,ct:st.ct,cats:st.cats},null,1)],{type:'application/json'}),u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download='cofre-duplo-backup-'+now.toISOString().slice(0,10)+'.json';l.click();URL.revokeObjectURL(u);toast('Backup completo exportado (com categorias)')}
  if(a==='restore'){if(st.rr){st.rr=false;const e=document.getElementById('rst');if(e)e.click()}else{st.rr=true;V()}}
  if(a==='syncretry'&&window.Cloud&&window.Cloud.retry)window.Cloud.retry()
